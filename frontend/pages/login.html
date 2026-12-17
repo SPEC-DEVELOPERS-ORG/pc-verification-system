@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Officer Login — Digital PC Verification System</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/login.css" />
+  </head>
+  <body class="app-body">
+    <main class="login-layout">
+      <div class="login-split-card">
+        <!-- Left Illustration Panel -->
+        <div class="login-visual-panel" aria-hidden="true">
+          <img
+            src="../assets/images/login-illustration.jpg"
+            alt=""
+            class="login-illustration-img"
+          />
+        </div>
+
+        <!-- Right Sign-In Form Panel -->
+        <section class="login-form-panel" aria-labelledby="loginCardHeading">
+          <div class="login-brand-bar">
+            <div class="login-brand-mark" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="M9 12l2 2 4-4"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="login-system-name">
+                Digital PC Verification System
+              </div>
+              <div class="login-system-sub">Security Officer Portal</div>
+            </div>
+          </div>
+
+          <h1 id="loginCardHeading" class="login-heading">Sign In</h1>
+
+          <div id="loginAlert" class="hidden login-alert" role="alert"></div>
+
+          <form id="loginForm" novalidate>
+            <div class="form-group">
+              <label for="officerPassword" class="form-label">
+                <span class="required-mark">*</span> Password
+              </label>
+              <div class="password-wrapper">
+                <input
+                  type="password"
+                  id="officerPassword"
+                  name="password"
+                  class="form-input login-input"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  id="togglePasswordBtn"
+                  class="password-toggle"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg
+                    id="eyeIconShow"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                    ></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg
+                    id="eyeIconHide"
+                    class="hidden"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"
+                    ></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+              </div>
+              <span id="passwordError" class="field-error hidden"></span>
+            </div>
+
+            <button
+              type="submit"
+              id="loginSubmitBtn"
+              class="btn btn-primary btn-lg login-submit-btn"
+            >
+              <span>Sign In</span>
+            </button>
+          </form>
+
+          <aside
+            class="demo-credentials-box"
+            aria-label="Demo access credentials"
+          >
+            <div class="demo-credentials-header">
+              <span class="demo-credentials-title">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="3"
+                    y="11"
+                    width="18"
+                    height="11"
+                    rx="2"
+                    ry="2"
+                  ></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                Demo Access
+              </span>
+              <button
+                type="button"
+                id="fillDemoBtn"
+                class="btn btn-outline btn-sm"
+              >
+                Fill Demo
+              </button>
+            </div>
+            <ul class="demo-credentials-list">
+              <li>Password: <code>GateSec@2026</code></li>
+            </ul>
+          </aside>
+        </section>
+      </div>
+
+      <p class="login-footer-note">
+        University Campus Security Directorate &middot; Authorized Gate
+        Personnel Only
+      </p>
+    </main>
+
+    <script src="../js/mock-data.js"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/auth.js"></script>
+  </body>
+</html>
