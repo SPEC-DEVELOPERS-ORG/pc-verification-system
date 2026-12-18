@@ -1,0 +1,225 @@
+/* ==========================================================================
+   Page 1: Security Officer Login (Split-Card Layout)
+   ========================================================================== */
+
+.login-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+  background-color: #dce7fc;
+}
+
+.login-split-card {
+  width: 100%;
+  max-width: 880px;
+  background-color: #ffffff;
+  border: 1px solid #d5e0f4;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(15, 35, 66, 0.08);
+  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: stretch;
+}
+
+.login-visual-panel {
+  background-color: #dce7fb;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 410px;
+}
+
+.login-illustration-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.login-form-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.75rem 1rem 0.75rem 0.25rem;
+}
+
+.login-brand-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+}
+
+.login-brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background-color: var(--navy-900);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.login-system-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--navy-900);
+  line-height: 1.2;
+}
+
+.login-system-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.login-heading {
+  margin: 0 0 1.35rem;
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--navy-950);
+  letter-spacing: -0.02em;
+}
+
+.login-alert {
+  margin-bottom: 1rem;
+}
+
+.login-input {
+  background-color: #ffffff;
+  border: 1px solid #dfe5ef;
+  border-radius: var(--radius-md);
+  padding: 0.72rem 0.9rem;
+}
+
+.login-input::placeholder {
+  color: #9aa5b5;
+}
+
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrapper .form-input {
+  padding-right: 2.85rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.45rem;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 0.35rem 0.45rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.password-toggle:hover {
+  background-color: var(--navy-50);
+  color: var(--navy-900);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid var(--navy-600);
+  outline-offset: 1px;
+}
+
+.login-submit-btn {
+  width: 100%;
+  margin-top: 0.35rem;
+  background-color: var(--navy-800);
+  border-color: var(--navy-800);
+}
+
+.login-submit-btn:hover:not(:disabled) {
+  background-color: var(--navy-900);
+  border-color: var(--navy-900);
+}
+
+.demo-credentials-box {
+  margin-top: 1.15rem;
+  padding: 0.8rem 0.95rem;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.demo-credentials-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.demo-credentials-title {
+  font-weight: 700;
+  color: var(--navy-900);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.demo-credentials-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+
+.demo-credentials-list code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--navy-900);
+  background-color: var(--navy-100);
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-sm);
+}
+
+.login-footer-note {
+  margin-top: 1.15rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--navy-800);
+  opacity: 0.8;
+}
+
+@media (max-width: 780px) {
+  .login-split-card {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+    padding: 1.25rem;
+    gap: 1.25rem;
+  }
+
+  .login-visual-panel {
+    min-height: 220px;
+    max-height: 250px;
+  }
+
+  .login-form-panel {
+    padding: 0.25rem 0.25rem 0.5rem;
+  }
+}
