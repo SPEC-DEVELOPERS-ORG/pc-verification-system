@@ -89,13 +89,13 @@
     var logoutBtn = document.getElementById('logoutBtn');
 
     if (nameEl) {
-      nameEl.textContent = officer.fullName;
+      nameEl.textContent = 'Security Officer';
     }
     if (roleEl) {
-      roleEl.textContent = officer.badgeNumber + ' · ' + officer.assignedGate;
+      roleEl.textContent = 'Jimma University · Gate Officer';
     }
     if (avatarEl) {
-      avatarEl.textContent = getInitials(officer.fullName);
+      avatarEl.textContent = 'SO';
     }
     if (logoutBtn) {
       logoutBtn.addEventListener('click', function () {
