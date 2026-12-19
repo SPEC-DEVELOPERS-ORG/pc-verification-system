@@ -23,10 +23,10 @@
       username: 'officer.gate1',
       email: 'officer.gate1@university.edu',
       password: 'GateSec@2026',
-      fullName: 'Security Officer',
-      badgeNumber: 'Gate Officer',
-      assignedGate: 'Jimma University',
-      role: 'Gate Officer'
+      fullName: 'Samuel Bekele',
+      badgeNumber: 'SEC-0412',
+      assignedGate: 'Main Campus North Gate',
+      role: 'Senior Gate Security Officer'
     },
     {
       id: 'OFF-109',
