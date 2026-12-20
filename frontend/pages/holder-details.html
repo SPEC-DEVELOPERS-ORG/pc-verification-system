@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Holder Details &amp; Verification — Digital PC Verification System</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/scanner.css" />
+</head>
+<body class="app-body">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a href="scan-pc.html" class="header-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">Digital PC Verification System</span>
+          <span class="brand-subtitle">Security Officer Portal</span>
+        </div>
+      </a>
+
+      <div class="header-controls">
+        <div class="officer-profile" aria-label="Signed-in officer profile">
+          <div id="headerOfficerAvatar" class="officer-avatar" aria-hidden="true">SO</div>
+          <div class="officer-meta">
+            <span id="headerOfficerName" class="officer-name">Security Officer</span>
+            <span id="headerOfficerRole" class="officer-role">Campus Gate</span>
+          </div>
+        </div>
+        <button type="button" id="logoutBtn" class="btn-logout">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="page-subnav" aria-label="Breadcrumb">
+    <div class="page-subnav-inner">
+      <a href="scan-pc.html" class="btn btn-outline btn-sm">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back to Scan</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Holder Details &amp; Visual Verification</h1>
+        <p class="page-subtitle">
+          Retrieved record for visual identity comparison by the gate security officer.
+        </p>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <section id="loadingState" class="card" aria-live="polite">
+      <div class="card-body empty-state">
+        <div style="display:inline-flex;align-items:center;gap:0.65rem;color:var(--navy-900);font-weight:600;">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Retrieving computer and holder record from the registry&hellip;</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Error / Missing Record State -->
+    <section id="errorState" class="hidden">
+      <div id="errorStateAlert" class="alert alert-error"></div>
+      <div style="margin-top:1rem;">
+        <a href="scan-pc.html" class="btn btn-primary">Return to PC Scanning</a>
+      </div>
+    </section>
+
+    <!-- Retrieved Record Content -->
+    <div id="detailsContent" class="hidden">
+      <div class="verification-grid">
+        <!-- Student Information & Two Clear Photographs -->
+        <section class="card" aria-labelledby="studentInfoTitle">
+          <div class="card-header">
+            <h2 id="studentInfoTitle" class="card-title">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              Student Information
+            </h2>
+            <span class="badge badge-neutral">Registered Holder</span>
+          </div>
+
+          <div class="card-body">
+            <!-- Side-by-side Photographs for Comparison -->
+            <div class="photo-comparison-grid">
+              <figure class="photo-frame-card" style="margin:0;">
+                <figcaption class="photo-frame-label">
+                  <span>Student Photograph</span>
+                  <span class="badge badge-info">Profile Photo</span>
+                </figcaption>
+                <div class="student-photo-box">
+                  <img
+                    id="studentPortraitImg"
+                    src=""
+                    alt="Registered student photograph"
+                  />
+                </div>
+              </figure>
+
+              <figure class="photo-frame-card" style="margin:0;">
+                <figcaption class="photo-frame-label">
+                  <span>University ID Card Photograph</span>
+                  <span class="badge badge-info">ID Scan</span>
+                </figcaption>
+                <div class="id-card-photo-box">
+                  <div class="university-id-card" aria-label="University ID Card Photograph">
+                    <div class="id-card-top">
+                      <span class="id-card-univ">University Student ID</span>
+                      <span class="id-card-tag">OFFICIAL</span>
+                    </div>
+                    <div class="id-card-body">
+                      <div class="id-card-portrait">
+                        <img
+                          id="idCardPortraitImg"
+                          src=""
+                          alt="University ID card portrait"
+                        />
+                      </div>
+                      <div class="id-card-fields">
+                        <div>
+                          <span class="id-card-field-label">Full Name</span>
+                          <span id="idCardName" class="id-card-field-value">&mdash;</span>
+                        </div>
+                        <div>
+                          <span class="id-card-field-label">University ID</span>
+                          <span id="idCardNumber" class="id-card-field-value mono">&mdash;</span>
+                        </div>
+                        <div>
+                          <span class="id-card-field-label">Department</span>
+                          <span id="idCardDept" class="id-card-field-value">&mdash;</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="id-card-footer">
+                      <div class="id-card-barcode" aria-hidden="true"></div>
+                      <span id="idCardValidity" class="id-card-valid">Valid</span>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+
+            <!-- Student Text Details -->
+            <div class="detail-list">
+              <div class="detail-item">
+                <span class="detail-label">Student Full Name</span>
+                <span id="studentFullName" class="detail-value">&mdash;</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">University ID</span>
+                <span id="studentUniversityId" class="detail-value mono">&mdash;</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Department</span>
+                <span id="studentDepartment" class="detail-value">&mdash;</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Academic Classification</span>
+                <span id="studentAcademicYear" class="detail-value">&mdash;</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Computer Information -->
+        <section class="card" aria-labelledby="computerInfoTitle">
+          <div class="card-header">
+            <h2 id="computerInfoTitle" class="card-title">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+              Computer Information
+            </h2>
+            <span class="badge badge-info">Asset Registry</span>
+          </div>
+
+          <div class="card-body">
+            <div class="detail-list single-col">
+              <div class="detail-item">
+                <span class="detail-label">Serial Number</span>
+                <span id="pcSerialNumber" class="detail-value serial-highlight">&mdash;</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">PC Brand</span>
+                <span id="pcBrand" class="detail-value">&mdash;</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">PC Model</span>
+                <span id="pcModel" class="detail-value">&mdash;</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Registered Date</span>
+                <span id="pcRegisteredAt" class="detail-value mono">&mdash;</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Verification Navigation Actions -->
+      <div class="verification-actions-bar">
+        <span class="form-hint">
+          Finished inspecting the person, physical ID card, and computer?
+        </span>
+        <div class="verification-action-buttons">
+          <a href="scan-pc.html?focus=1" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>Start New Verification</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="app-footer-inner">
+      <span>University Campus Security Directorate &middot; Digital PC Verification System</span>
+      <span>Officer Visual Comparison Checkpoint</span>
+    </div>
+  </footer>
+
+  <script src="../js/mock-data.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/verification.js"></script>
+</body>
+</html>
