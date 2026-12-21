@@ -88,14 +88,36 @@
     var avatarEl = document.getElementById('headerOfficerAvatar');
     var logoutBtn = document.getElementById('logoutBtn');
 
+    var fullName = String(
+      officer.fullName ||
+      officer.name ||
+      ''
+    ).trim() || 'Security Officer';
+    var badge = String(
+      officer.badge ||
+      officer.badgeNumber ||
+      officer.badgeNo ||
+      ''
+    ).trim();
+    var checkpoint = String(
+      officer.checkpoint ||
+      officer.assignedGate ||
+      officer.gate ||
+      ''
+    ).trim();
+
     if (nameEl) {
-      nameEl.textContent = 'Security Officer';
+      nameEl.textContent = fullName;
     }
     if (roleEl) {
-      roleEl.textContent = 'Jimma University · Gate Officer';
+      var roleParts = [];
+      if (badge) roleParts.push(badge);
+      if (checkpoint) roleParts.push(checkpoint);
+      if (!checkpoint) roleParts.push('Gate Officer');
+      roleEl.textContent = 'Jimma University · ' + roleParts.join(' · ');
     }
     if (avatarEl) {
-      avatarEl.textContent = 'SO';
+      avatarEl.textContent = getInitials(fullName);
     }
     if (logoutBtn) {
       logoutBtn.addEventListener('click', function () {
