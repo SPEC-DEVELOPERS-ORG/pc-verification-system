@@ -75,14 +75,26 @@
     }
   }
 
+  function getPageUrl(page) {
+    var isDashboardPage = window.location.pathname.indexOf('/dashboard/') !== -1;
+    if (page === 'admin-dashboard.html') {
+      return isDashboardPage
+        ? 'admin-dashboard.html'
+        : '../../dashboard/page/admin-dashboard.html';
+    }
+    return isDashboardPage ? '../../frontend/pages/' + page : page;
+  }
+
   function getHomeUrl(user) {
-    return user && user.role === 'admin' ? 'admin-dashboard.html' : 'scan-pc.html';
+    return user && user.role === 'admin'
+      ? getPageUrl('admin-dashboard.html')
+      : getPageUrl('scan-pc.html');
   }
 
   function requireAuth(requiredRole) {
     var session = getSession();
     if (!session) {
-      window.location.replace('login.html');
+      window.location.replace(getPageUrl('login.html'));
       return null;
     }
     if (requiredRole && session.role !== requiredRole) {
@@ -140,14 +152,14 @@
 
     var registrationBackLink = document.getElementById('registrationBackLink');
     if (registrationBackLink) {
-      registrationBackLink.href = isAdmin ? 'admin-dashboard.html' : 'scan-pc.html';
+      registrationBackLink.href = getHomeUrl(officer);
       registrationBackLink.querySelector('span').textContent = isAdmin
         ? 'Back to Dashboard'
         : 'Back to Scan';
     }
     var recentLookupsBackLink = document.getElementById('recentLookupsBackLink');
     if (recentLookupsBackLink) {
-      recentLookupsBackLink.href = isAdmin ? 'admin-dashboard.html' : 'scan-pc.html';
+      recentLookupsBackLink.href = getHomeUrl(officer);
       recentLookupsBackLink.querySelector('span').textContent = isAdmin
         ? 'Back to Dashboard'
         : 'Back to Scan';
@@ -156,7 +168,7 @@
     if (logoutBtn) {
       logoutBtn.addEventListener('click', function () {
         clearSession();
-        window.location.href = 'login.html';
+        window.location.href = getPageUrl('login.html');
       });
     }
   }
