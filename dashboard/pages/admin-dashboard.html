@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Digital PC Verification System</title>
+  <link rel="stylesheet" href="../../frontend/css/style.css" />
+  <link rel="stylesheet" href="../css/admin-dashboard.css" />
+</head>
+<body class="app-body admin-body">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <button
+        type="button"
+        id="adminSidebarToggle"
+        class="admin-sidebar-toggle"
+        aria-label="Open navigation"
+        aria-controls="adminSidebar"
+        aria-expanded="false"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+      </button>
+      <a href="admin-dashboard.html" class="header-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">Digital PC Verification System</span>
+          <span class="brand-subtitle">System Administration</span>
+        </div>
+      </a>
+
+      <div class="header-controls">
+        <div class="officer-profile" aria-label="Signed-in administrator profile">
+          <div id="headerOfficerAvatar" class="officer-avatar" aria-hidden="true">AD</div>
+          <div class="officer-meta">
+            <span id="headerOfficerName" class="officer-name">Administrator</span>
+            <span id="headerOfficerRole" class="officer-role">System Administrator</span>
+          </div>
+        </div>
+        <button type="button" id="logoutBtn" class="btn-logout">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="admin-shell">
+    <aside id="adminSidebar" class="admin-sidebar" aria-label="Admin navigation">
+      <div class="sidebar-heading">
+        <span class="sidebar-heading-mark" aria-hidden="true">PV</span>
+        <span>Admin Portal</span>
+      </div>
+      <span class="sidebar-section-label">WORKSPACE</span>
+      <nav class="admin-sidebar-nav">
+        <a href="#dashboard" class="sidebar-link is-active" data-view="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="#pc-management" class="sidebar-link" data-view="computers">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path><path d="M8 9h8M8 13h5"></path></svg>
+          <span>PC Management</span>
+        </a>
+        <a href="#admin-management" class="sidebar-link" data-view="admins">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="10" cy="7" r="4"></circle><path d="M20 8v6M17 11h6"></path></svg>
+          <span>Admin Management</span>
+        </a>
+        <a href="../../frontend/pages/recent-lookups.html" class="sidebar-link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path><path d="M8 2h8"></path></svg>
+          <span>Verification History</span>
+        </a>
+      </nav>
+      <div class="sidebar-user">
+        <div id="sidebarAdminAvatar" class="sidebar-user-avatar" aria-hidden="true">AD</div>
+        <div class="sidebar-user-details">
+          <span id="sidebarAdminName" class="sidebar-user-name">Administrator</span>
+          <span class="sidebar-user-role">System Admin</span>
+        </div>
+        <button id="sidebarLogoutBtn" type="button" class="sidebar-logout" aria-label="Log out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"></path><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path></svg>
+        </button>
+      </div>
+    </aside>
+
+    <button id="sidebarBackdrop" class="sidebar-backdrop" type="button" aria-label="Close navigation"></button>
+
+    <div class="admin-workspace">
+      <main class="main-content admin-main">
+        <div id="dashboardAlert" class="hidden admin-alert" role="alert"></div>
+
+        <section id="dashboardView" class="admin-view" aria-labelledby="adminWelcomeHeading">
+          <div class="admin-welcome">
+            <div>
+              <span class="admin-eyebrow">ADMIN DASHBOARD</span>
+              <h1 id="adminWelcomeHeading" class="page-title">
+                Welcome Back, <span id="adminWelcomeName">Administrator</span>
+                <span aria-hidden="true">👋</span>
+              </h1>
+            </div>
+          </div>
+
+          <section class="admin-stat-grid" aria-label="System totals">
+            <article class="card admin-stat-card">
+              <span class="admin-stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
+              </span>
+              <span class="admin-stat-label">Registered Computers</span>
+              <strong id="computerCount" class="admin-stat-value">—</strong>
+            </article>
+            <article class="card admin-stat-card">
+              <span class="admin-stat-icon admin-stat-icon-alt" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="10" cy="7" r="4"></circle><path d="M20 8v6M17 11h6"></path></svg>
+              </span>
+              <span class="admin-stat-label">Administrator Accounts</span>
+              <strong id="adminCount" class="admin-stat-value">—</strong>
+            </article>
+          </section>
+
+          <div class="admin-welcome-actions">
+            <button type="button" id="addAdminAction" class="btn btn-outline admin-action admin-action-add">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="10" cy="7" r="4"></circle><path d="M20 8v6M17 11h6"></path></svg>
+              Add Administrator
+            </button>
+            <a href="../../frontend/pages/register-pc.html" class="btn btn-primary admin-action admin-action-register">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4M12 7v6M9 10h6"></path></svg>
+              Register a Computer
+            </a>
+            <button type="button" id="viewComputersAction" class="btn btn-outline admin-action admin-action-view">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M8 9h8M8 13h8M8 17h4"></path></svg>
+              View Registered Computers
+            </button>
+          </div>
+        </section>
+
+        <section id="adminManagementView" class="admin-view hidden" aria-labelledby="adminManagementHeading">
+          <div class="view-heading">
+            <div>
+              <span class="admin-eyebrow">ACCESS CONTROL</span>
+              <h1 id="adminManagementHeading" class="page-title">Admin Management</h1>
+            </div>
+            <button type="button" id="toggleAdminFormBtn" class="btn btn-primary">Add Administrator</button>
+          </div>
+
+          <section id="createAdminPanel" class="card admin-create-panel hidden" aria-labelledby="createAdminHeading">
+            <div class="card-header">
+              <h2 id="createAdminHeading" class="card-title">Create Administrator</h2>
+            </div>
+            <div class="card-body">
+              <div id="adminFormAlert" class="hidden admin-form-alert" role="status"></div>
+              <form id="createAdminForm" class="admin-create-form" novalidate>
+                <div class="form-group">
+                  <label for="newAdminName" class="form-label">Full name <span class="required-mark">*</span></label>
+                  <input id="newAdminName" name="fullName" class="form-input" autocomplete="name" maxlength="120" required />
+                </div>
+                <div class="form-group">
+                  <label for="newAdminUsername" class="form-label">Username <span class="required-mark">*</span></label>
+                  <input id="newAdminUsername" name="username" class="form-input" autocomplete="off" minlength="3" maxlength="80" required />
+                  <span class="form-hint">Letters, numbers, dots, underscores, and hyphens.</span>
+                </div>
+                <div class="form-group">
+                  <label for="newAdminPassword" class="form-label">Temporary password <span class="required-mark">*</span></label>
+                  <input id="newAdminPassword" name="password" type="password" class="form-input" autocomplete="new-password" minlength="12" maxlength="72" required />
+                  <span class="form-hint">At least 12 characters. Share it securely with the new administrator.</span>
+                </div>
+                <button type="submit" id="createAdminBtn" class="btn btn-primary">Create Administrator</button>
+              </form>
+            </div>
+          </section>
+
+          <div id="adminListAlert" class="hidden admin-form-alert" role="alert"></div>
+          <section class="card admin-list-card">
+            <div class="card-header">
+              <h2 class="card-title">Administrator Accounts</h2>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Name</th><th>Username</th><th>Status</th></tr></thead>
+                <tbody id="adminsTableBody">
+                  <tr><td colspan="3" class="empty-state">Loading administrators…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="computerManagementView" class="admin-view hidden" aria-labelledby="computerManagementHeading">
+          <div class="view-heading">
+            <div>
+              <span class="admin-eyebrow">ASSET REGISTRY</span>
+              <h1 id="computerManagementHeading" class="page-title">PC Management</h1>
+            </div>
+            <a href="../../frontend/pages/register-pc.html" class="btn btn-primary">Register a Computer</a>
+          </div>
+          <section class="card admin-computers-card">
+            <div class="card-body pc-search-toolbar">
+              <label for="computerSearchInput" class="sr-only">Search by serial number or student ID</label>
+              <div class="pc-search-input-wrap">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+                <input id="computerSearchInput" class="form-input" type="search" placeholder="Search serial number or student ID" autocomplete="off" />
+              </div>
+              <span id="computerResultCount" class="badge badge-neutral">—</span>
+            </div>
+            <div id="computerAlert" class="hidden admin-alert" role="alert"></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Serial number</th><th>Computer</th><th>Student</th><th>Student ID</th><th>Registered</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="computersTableBody">
+                  <tr><td colspan="6" class="empty-state">Loading computer registry…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <div class="app-footer-inner">
+          <span>Jimma University Campus Security Directorate · Digital PC Verification System</span>
+          <span>Administrator Portal</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <dialog id="computerDetailsDialog" class="computer-details-dialog" aria-labelledby="computerDetailsHeading">
+    <div class="dialog-heading">
+      <div>
+        <span class="admin-eyebrow">REGISTRATION RECORD</span>
+        <h2 id="computerDetailsHeading" class="card-title">Computer Details</h2>
+      </div>
+      <button type="button" id="closeComputerDetailsBtn" class="dialog-close" aria-label="Close computer details">×</button>
+    </div>
+    <dl class="computer-details-grid">
+      <div><dt>Serial number</dt><dd id="detailSerial" class="mono">—</dd></div>
+      <div><dt>Brand and model</dt><dd id="detailModel">—</dd></div>
+      <div><dt>Student</dt><dd id="detailStudent">—</dd></div>
+      <div><dt>Student ID</dt><dd id="detailStudentId" class="mono">—</dd></div>
+      <div><dt>Department</dt><dd id="detailDepartment">—</dd></div>
+      <div><dt>Registered</dt><dd id="detailRegisteredAt">—</dd></div>
+      <div><dt>Registered by</dt><dd id="detailRegisteredBy">—</dd></div>
+    </dl>
+  </dialog>
+
+  <dialog id="editComputerDialog" class="computer-details-dialog" aria-labelledby="editComputerHeading">
+    <form id="editComputerForm" novalidate>
+      <div class="dialog-heading">
+        <div>
+          <span class="admin-eyebrow">EDIT REGISTRATION</span>
+          <h2 id="editComputerHeading" class="card-title">Edit Computer</h2>
+        </div>
+        <button type="button" id="closeEditComputerBtn" class="dialog-close" aria-label="Close edit computer form">×</button>
+      </div>
+      <div class="computer-edit-form">
+        <div id="editComputerAlert" class="hidden admin-form-alert" role="alert"></div>
+        <div class="form-group">
+          <label for="editComputerSerial" class="form-label">Serial number *</label>
+          <input id="editComputerSerial" class="form-input mono" type="text" maxlength="120" required />
+        </div>
+        <div class="form-group">
+          <label for="editComputerBrand" class="form-label">Brand *</label>
+          <input id="editComputerBrand" class="form-input" type="text" maxlength="80" required />
+        </div>
+        <div class="form-group">
+          <label for="editComputerModel" class="form-label">Model *</label>
+          <input id="editComputerModel" class="form-input" type="text" maxlength="120" required />
+        </div>
+        <div class="form-group">
+          <label for="editComputerStudentName" class="form-label">Student full name *</label>
+          <input id="editComputerStudentName" class="form-input" type="text" maxlength="150" required />
+        </div>
+        <div class="form-group">
+          <label for="editComputerStudentId" class="form-label">University ID *</label>
+          <input id="editComputerStudentId" class="form-input mono" type="text" maxlength="64" required />
+        </div>
+        <div class="computer-edit-actions">
+          <button type="button" id="cancelEditComputerBtn" class="btn btn-outline">Cancel</button>
+          <button type="submit" id="saveComputerEditBtn" class="btn btn-primary">Save Changes</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../../frontend/js/main.js"></script>
+  <script src="../js/admin-dashboard.js"></script>
+</body>
+</html>
