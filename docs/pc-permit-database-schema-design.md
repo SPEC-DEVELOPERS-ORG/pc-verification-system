@@ -142,6 +142,17 @@ A UNIQUE constraint on this column ensures that one student cannot have two acti
 - When an administrator registers a computer, `created_via` is `ADMIN` and `created_by_admin_id` contains the authenticated admin's ID.
 - When a security officer registers a computer, `created_via` is `GATE` and `created_by_admin_id` is `NULL`.
 - The system must derive the registration source and administrator ID from the authenticated session, not trust values submitted by the frontend.
+- Administrators can edit computer information, including
+  transferring ownership to another student.
+- Only active computers can have their ownership transferred.
+- The new student must exist, be active, and have no other
+  active computer.
+- Ownership transfers must be performed inside a database
+  transaction.
+- Administrators can permanently delete computer records.
+- Permanent deletion removes the computer record completely
+  and cannot be reversed.
+- Deleting a computer must not delete its associated student.
 
 ---
 
@@ -239,6 +250,35 @@ A UNIQUE constraint on this column ensures that one student cannot have two acti
 6. If no valid active registration is found, display an appropriate result, such as **PC Not Registered**.
 
 Verification attempts are not stored in the database.
+
+## Computer Management
+
+### Computer Editing and Ownership Transfer
+
+Administrators can update registered computer information.
+
+They can also transfer computer ownership from one student
+to another.
+
+Before transferring ownership, the backend must:
+1. Verify that the computer exists and is active.
+2. Verify that the new student exists and is active.
+3. Check that the new student has no other active computer.
+4. Update the computer's student_id inside a transaction.
+
+Only administrators can perform ownership transfers.
+
+### Permanent Computer Deletion
+
+Administrators can permanently delete registered computers.
+
+Rules:
+- Only administrators can delete computers.
+- Security officers cannot delete computers.
+- The system must request confirmation before deletion.
+- Deleting a computer must not delete its associated student.
+- Permanently deleted computers cannot be recovered.
+- Deleted computers will no longer appear in verification results.
 
 ### 8.4 Student Leaving the University
 When a student permanently graduates, withdraws, or otherwise leaves the university:
