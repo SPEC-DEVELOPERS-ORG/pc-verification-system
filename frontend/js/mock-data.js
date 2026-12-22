@@ -1,44 +1,11 @@
 /**
  * mock-data.js
  * ============================================================================
- * Mock dataset and simulated REST API layer for the Digital PC Verification System.
- *
- * Production integration note:
- * Each method on `window.MockApi` mirrors a planned Node.js + Express REST API
- * endpoint and returns a Promise with simulated network latency. To connect to
- * a live backend, replace the method bodies inside `MockApi` with `fetch()` calls.
+ * Demo student directory and client for the Digital PC Verification System.
  */
 
 (function (global) {
   'use strict';
-
-  var STORAGE_KEY_REGISTERED_PCS = 'dpvs_registered_computers_v1';
-
-  /**
-   * Mock Security Officers (Gate Personnel)
-   */
-  var MOCK_OFFICERS = [
-    {
-      id: 'OFF-104',
-      username: 'officer.gate1',
-      email: 'officer.gate1@university.edu',
-      password: 'GateSec@2026',
-      fullName: 'Samuel Bekele',
-      badgeNumber: 'SEC-0412',
-      assignedGate: 'Main Campus North Gate',
-      role: 'Senior Gate Security Officer'
-    },
-    {
-      id: 'OFF-109',
-      username: 'officer.gate2',
-      email: 'officer.gate2@university.edu',
-      password: 'GateSec@2026',
-      fullName: 'Rahel Tadesse',
-      badgeNumber: 'SEC-0488',
-      assignedGate: 'Engineering Library Gate',
-      role: 'Gate Security Officer'
-    }
-  ];
 
   /**
    * Mock Existing University Students (Read-only master directory)
@@ -75,28 +42,6 @@
   ];
 
   /**
-   * Initial Registered Computers
-   */
-  var INITIAL_COMPUTERS = [
-    {
-      serialNumber: 'SN-DELL-88421',
-      brand: 'Dell',
-      model: 'Latitude 5430',
-      universityId: 'UGR/4821/14',
-      registeredAt: '2026-09-14 09:20',
-      registeredBy: 'SEC-0412'
-    },
-    {
-      serialNumber: 'SN-HP-44910',
-      brand: 'HP',
-      model: 'EliteBook 840 G9',
-      universityId: 'UGR/3190/15',
-      registeredAt: '2026-10-03 14:05',
-      registeredBy: 'SEC-0488'
-    }
-  ];
-
-  /**
    * Special demo test triggers and examples
    */
   var DEMO_TEST_CASES = {
@@ -128,32 +73,6 @@
       .toUpperCase();
   }
 
-  function getStoredExtraComputers() {
-    try {
-      var raw = sessionStorage.getItem(STORAGE_KEY_REGISTERED_PCS);
-      if (!raw) return [];
-      var parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function saveExtraComputer(record) {
-    try {
-      var current = getStoredExtraComputers();
-      current.push(record);
-      sessionStorage.setItem(STORAGE_KEY_REGISTERED_PCS, JSON.stringify(current));
-    } catch (e) {
-      // Fallback: if sessionStorage is unavailable, rely on in-memory INITIAL_COMPUTERS
-      INITIAL_COMPUTERS.push(record);
-    }
-  }
-
-  function getAllComputers() {
-    return INITIAL_COMPUTERS.concat(getStoredExtraComputers());
-  }
-
   function findStudentById(universityId) {
     var target = normalizeText(universityId);
     for (var i = 0; i < MOCK_STUDENTS.length; i++) {
@@ -168,44 +87,6 @@
    * Simulated REST API Client
    */
   var MockApi = {
-    /**
-     * POST /api/auth/login
-     */
-    loginOfficer: async function (credentials) {
-      await delay(450);
-
-      var identifier = normalizeText(credentials && credentials.identifier);
-      var password = String((credentials && credentials.password) || '');
-
-      if (!identifier || !password) {
-        var missingErr = new Error('Please enter both username and password.');
-        missingErr.code = 'VALIDATION_ERROR';
-        throw missingErr;
-      }
-
-      for (var i = 0; i < MOCK_OFFICERS.length; i++) {
-        var officer = MOCK_OFFICERS[i];
-        var matchesId = normalizeText(officer.username) === identifier;
-
-        if (matchesId && officer.password === password) {
-          return {
-            officer: {
-              id: officer.id,
-              username: officer.username,
-              fullName: officer.fullName,
-              badgeNumber: officer.badgeNumber,
-              assignedGate: officer.assignedGate,
-              role: officer.role
-            }
-          };
-        }
-      }
-
-      var authErr = new Error('Invalid officer username or password.');
-      authErr.code = 'INVALID_CREDENTIALS';
-      throw authErr;
-    },
-
     /**
      * GET /api/computers/lookup?serialNumber=...
      */
@@ -228,34 +109,30 @@
         throw netErr;
       }
 
-      var computers = getAllComputers();
-      var matchedComputer = null;
-
-      for (var i = 0; i < computers.length; i++) {
-        if (normalizeSerial(computers[i].serialNumber) === cleanSerial) {
-          matchedComputer = computers[i];
-          break;
-        }
+      var response = await fetch(
+        window.DPVS.API_BASE_URL + '/api/computers/lookup?serialNumber=' + encodeURIComponent(cleanSerial),
+        { headers: { Authorization: 'Bearer ' + window.DPVS.getAuthToken() } }
+      );
+      var data = null;
+      try {
+        data = await response.json();
+      } catch (parseErr) {
+        data = null;
       }
-
-      if (!matchedComputer) {
-        return {
-          found: false,
-          serialNumber: cleanSerial
-        };
+      if (!response.ok || !data || !data.success) {
+        throw new Error(
+          data && data.message
+            ? data.message
+            : 'Registry lookup failed (HTTP ' + response.status + ').'
+        );
       }
+      if (!data.found) return { found: false, serialNumber: data.serialNumber || cleanSerial };
 
-      var matchedStudent = findStudentById(matchedComputer.universityId);
-      if (!matchedStudent) {
-        var integrityErr = new Error('Computer record exists, but linked student record could not be loaded.');
-        integrityErr.code = 'RECORD_INTEGRITY_ERROR';
-        throw integrityErr;
-      }
-
+      var localStudent = findStudentById(data.student.universityId);
       return {
         found: true,
-        computer: Object.assign({}, matchedComputer),
-        student: Object.assign({}, matchedStudent)
+        computer: data.computer,
+        student: Object.assign({}, localStudent || {}, data.student)
       };
     },
 
@@ -295,7 +172,7 @@
 
     /**
      * POST /api/computers
-     * Registers a new computer ONLY for a verified existing student.
+     * Registers a new computer for a verified existing student.
      */
     registerComputer: async function (payload) {
       await delay(600);
@@ -304,7 +181,6 @@
       var brand = String((payload && payload.brand) || '').trim();
       var model = String((payload && payload.model) || '').trim();
       var serialNumber = normalizeSerial(payload && payload.serialNumber);
-      var officerBadge = String((payload && payload.officerBadge) || 'SEC-0412');
 
       var student = findStudentById(universityId);
       if (!student) {
@@ -325,49 +201,41 @@
         throw errTrigger;
       }
 
-      var existingComputers = getAllComputers();
-      for (var i = 0; i < existingComputers.length; i++) {
-        if (normalizeSerial(existingComputers[i].serialNumber) === serialNumber) {
-          var dupErr = new Error('A computer with serial number "' + serialNumber + '" is already registered.');
-          dupErr.code = 'DUPLICATE_SERIAL';
-          throw dupErr;
-        }
+      var response = await fetch(window.DPVS.API_BASE_URL + '/api/computers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + String((payload && payload.authToken) || '')
+        },
+        body: JSON.stringify({
+          studentFullName: payload.studentFullName || student.fullName,
+          universityId: universityId,
+          brand: brand,
+          model: model,
+          serialNumber: serialNumber
+        })
+      });
+      var result = null;
+      try {
+        result = await response.json();
+      } catch (parseErr) {
+        result = null;
       }
-
-      var now = new Date();
-      var timestamp =
-        now.getFullYear() +
-        '-' +
-        String(now.getMonth() + 1).padStart(2, '0') +
-        '-' +
-        String(now.getDate()).padStart(2, '0') +
-        ' ' +
-        String(now.getHours()).padStart(2, '0') +
-        ':' +
-        String(now.getMinutes()).padStart(2, '0');
-
-      var newRecord = {
-        serialNumber: serialNumber,
-        brand: brand,
-        model: model,
-        universityId: student.universityId,
-        registeredAt: timestamp,
-        registeredBy: officerBadge
-      };
-
-      saveExtraComputer(newRecord);
-
+      if (!response.ok || !result || !result.success || !result.computer) {
+        throw new Error(
+          result && result.message
+            ? result.message
+            : 'Unable to register computer (HTTP ' + response.status + ').'
+        );
+      }
       return {
-        computer: newRecord,
-        student: Object.assign({}, student)
+        computer: result.computer,
+        student: Object.assign({}, student, result.student || {})
       };
     },
 
     getDemoData: function () {
       return {
-        officers: MOCK_OFFICERS.map(function (o) {
-          return { username: o.username, email: o.email, password: o.password };
-        }),
         students: MOCK_STUDENTS.map(function (s) {
           return { fullName: s.fullName, universityId: s.universityId, department: s.department };
         }),

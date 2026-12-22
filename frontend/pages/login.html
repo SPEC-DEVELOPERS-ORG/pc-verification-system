@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Officer Login — Digital PC Verification System</title>
+    <title>Sign In — Digital PC Verification System</title>
     <link rel="stylesheet" href="../css/style.css" />
     <link rel="stylesheet" href="../css/login.css" />
   </head>
@@ -13,7 +13,7 @@
         <!-- Left Illustration Panel -->
         <div class="login-visual-panel" aria-hidden="true">
           <img
-            src="../assets/images/login-illustration.jpg"
+            src="../assets/images/login-illustration.svg"
             alt=""
             class="login-illustration-img"
           />
@@ -41,7 +41,9 @@
               <div class="login-system-name">
                 Digital PC Verification System
               </div>
-              <div class="login-system-sub">Security Officer Portal</div>
+              <div class="login-system-sub">
+                Jimma University &middot; Admin &amp; Officer Portal
+              </div>
             </div>
           </div>
 
@@ -50,6 +52,22 @@
           <div id="loginAlert" class="hidden login-alert" role="alert"></div>
 
           <form id="loginForm" novalidate>
+            <div class="form-group">
+              <label for="loginUsername" class="form-label">
+                <span class="required-mark">*</span> Username
+              </label>
+              <input
+                type="text"
+                id="loginUsername"
+                name="username"
+                class="form-input login-input"
+                placeholder="Enter your username"
+                autocomplete="username"
+                required
+              />
+              <span id="usernameError" class="field-error hidden"></span>
+            </div>
+
             <div class="form-group">
               <label for="officerPassword" class="form-label">
                 <span class="required-mark">*</span> Password
@@ -120,57 +138,44 @@
             </button>
           </form>
 
-          <aside
+          <div
             class="demo-credentials-box"
-            aria-label="Demo access credentials"
+            aria-label="Local demo sign-in shortcuts"
           >
             <div class="demo-credentials-header">
-              <span class="demo-credentials-title">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="3"
-                    y="11"
-                    width="18"
-                    height="11"
-                    rx="2"
-                    ry="2"
-                  ></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
-                Demo Access
-              </span>
+              <span class="demo-credentials-title">Local Demo Sign-In</span>
+              <span class="demo-credentials-hint">Click to fill</span>
+            </div>
+            <div class="login-demo-chips">
               <button
                 type="button"
-                id="fillDemoBtn"
-                class="btn btn-outline btn-sm"
+                class="login-demo-chip"
+                data-demo-username="admin"
+                data-demo-password="admin-demo-password"
               >
-                Fill Demo
+                <span class="login-demo-tag is-valid">Admin</span>
+                <code>admin</code>
+              </button>
+              <button
+                type="button"
+                class="login-demo-chip"
+                data-demo-username="officer"
+                data-demo-password="officer-demo-password"
+              >
+                <span class="login-demo-tag is-valid">Officer</span>
+                <code>officer</code>
               </button>
             </div>
-            <ul class="demo-credentials-list">
-              <li>Password: <code>GateSec@2026</code></li>
-            </ul>
-          </aside>
+          </div>
         </section>
       </div>
 
       <p class="login-footer-note">
-        University Campus Security Directorate &middot; Authorized Gate
+        Jimma University Campus Security Directorate &middot; Authorized
         Personnel Only
       </p>
     </main>
 
-    <script src="../js/mock-data.js"></script>
     <script src="../js/main.js"></script>
     <script src="../js/auth.js"></script>
   </body>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 560" width="520" height="560" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="520" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e8f0fe"/>
+      <stop offset="100%" stop-color="#d2e2fc"/>
+    </linearGradient>
+    <linearGradient id="navyGrad" x1="120" y1="120" x2="400" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#16325c"/>
+      <stop offset="100%" stop-color="#0f2342"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0f2342" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <rect width="520" height="560" fill="url(#bgGrad)"/>
+
+  <!-- Subtle architectural grid rings -->
+  <circle cx="260" cy="270" r="195" stroke="#bfdbfe" stroke-width="1.5" stroke-dasharray="6 8"/>
+  <circle cx="260" cy="270" r="145" fill="#ffffff" fill-opacity="0.55"/>
+
+  <!-- Main Laptop Mockup -->
+  <g filter="url(#cardShadow)">
+    <rect x="95" y="175" width="330" height="205" rx="16" fill="url(#navyGrad)"/>
+    <rect x="111" y="191" width="298" height="173" rx="8" fill="#f8fafc"/>
+    <!-- Laptop base -->
+    <path d="M68 386 H452 C457 386 460 390 458 395 L446 408 C443 411 438 413 433 413 H87 C82 413 77 411 74 408 L62 395 C60 390 63 386 68 386 Z" fill="#1e3a6d"/>
+    <rect x="220" y="390" width="80" height="6" rx="3" fill="#93c5fd" fill-opacity="0.5"/>
+  </g>
+
+  <!-- Screen UI Content -->
+  <rect x="128" y="208" width="264" height="26" rx="6" fill="#0f2342"/>
+  <circle cx="144" cy="221" r="4" fill="#60a5fa"/>
+  <circle cx="158" cy="221" r="4" fill="#93c5fd"/>
+  <rect x="174" y="217" width="110" height="8" rx="4" fill="#334155"/>
+
+  <!-- Verification Profile Card on Screen -->
+  <rect x="128" y="246" width="166" height="102" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <rect x="142" y="260" width="44" height="52" rx="6" fill="#dbeafe"/>
+  <circle cx="164" cy="278" r="10" fill="#2563eb"/>
+  <path d="M149 306 C149 296 179 296 179 306" fill="#2563eb"/>
+  <rect x="198" y="264" width="80" height="9" rx="4" fill="#1e293b"/>
+  <rect x="198" y="281" width="62" height="7" rx="3.5" fill="#94a3b8"/>
+  <rect x="198" y="296" width="74" height="7" rx="3.5" fill="#cbd5e1"/>
+  <rect x="142" y="324" width="136" height="12" rx="6" fill="#dcfce7"/>
+  <rect x="150" y="328" width="64" height="4" rx="2" fill="#16a34a"/>
+
+  <!-- Barcode Scan Area on Screen -->
+  <rect x="306" y="246" width="86" height="102" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <g stroke="#1e3a8a" stroke-width="3" stroke-linecap="round">
+    <line x1="323" y1="274" x2="323" y2="306"/>
+    <line x1="331" y1="274" x2="331" y2="306"/>
+    <line x1="338" y1="274" x2="338" y2="306"/>
+    <line x1="347" y1="274" x2="347" y2="306"/>
+    <line x1="354" y1="274" x2="354" y2="306"/>
+    <line x1="363" y1="274" x2="363" y2="306"/>
+    <line x1="371" y1="274" x2="371" y2="306"/>
+    <line x1="376" y1="274" x2="376" y2="306"/>
+  </g>
+  <line x1="316" y1="290" x2="382" y2="290" stroke="#2563eb" stroke-width="2.5"/>
+  <rect x="321" y="320" width="56" height="12" rx="6" fill="#2563eb"/>
+
+  <!-- Floating Security Shield Badge -->
+  <g filter="url(#cardShadow)">
+    <path d="M260 92 L316 114 V162 C316 200 291 229 260 242 C229 229 204 200 204 162 V114 L260 92 Z" fill="url(#accentGrad)"/>
+    <path d="M260 103 L305 121 V161 C305 193 285 217 260 229 C235 217 215 193 215 161 V121 L260 103 Z" fill="#1d4ed8"/>
+    <path d="M240 163 L254 177 L282 146" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Subtle Floating Gate Pass Pill -->
+  <g filter="url(#cardShadow)">
+    <rect x="165" y="438" width="190" height="44" rx="22" fill="#ffffff"/>
+    <circle cx="191" cy="460" r="11" fill="#dbeafe"/>
+    <path d="M186 460 L190 464 L197 456" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="212" y="452" width="96" height="7" rx="3.5" fill="#0f2342"/>
+    <rect x="212" y="464" width="64" height="5" rx="2.5" fill="#94a3b8"/>
+  </g>
+</svg>

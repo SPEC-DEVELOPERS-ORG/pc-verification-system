@@ -9,7 +9,16 @@
   'use strict';
 
   var SESSION_KEY = 'dpvs_officer_session';
-  var LOOKUPS_KEY = 'dpvs_recent_lookups_v1';
+  var TOKEN_KEY = 'dpvs_auth_token';
+  var LOOKUPS_KEY = 'dpvs_recent_lookups_24h_v1';
+  var LEGACY_LOOKUPS_KEY = 'dpvs_recent_lookups_v1';
+  var LOOKUP_RETENTION_MS = 24 * 60 * 60 * 1000;
+  var MAX_RECENT_LOOKUPS = 200;
+
+  var API_BASE_URL =
+    window.location.hostname === 'localhost'
+      ? 'http://localhost:5000'
+      : 'http://127.0.0.1:5000';
 
   var ALERT_ICONS = {
     info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>',
@@ -38,26 +47,46 @@
     }
   }
 
-  function setSession(officer) {
+  function setSession(officer, token) {
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(officer));
+      if (token) {
+        sessionStorage.setItem(TOKEN_KEY, String(token));
+      }
     } catch (e) {
       // Ignore storage write errors in restricted environments
+    }
+  }
+
+  function getAuthToken() {
+    try {
+      return sessionStorage.getItem(TOKEN_KEY) || '';
+    } catch (e) {
+      return '';
     }
   }
 
   function clearSession() {
     try {
       sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
     } catch (e) {
       // Ignore
     }
   }
 
-  function requireAuth() {
+  function getHomeUrl(user) {
+    return user && user.role === 'admin' ? 'admin-dashboard.html' : 'scan-pc.html';
+  }
+
+  function requireAuth(requiredRole) {
     var session = getSession();
     if (!session) {
       window.location.replace('login.html');
+      return null;
+    }
+    if (requiredRole && session.role !== requiredRole) {
+      window.location.replace(getHomeUrl(session));
       return null;
     }
     return session;
@@ -66,7 +95,7 @@
   function redirectIfAuthenticated() {
     var session = getSession();
     if (session) {
-      window.location.replace('scan-pc.html');
+      window.location.replace(getHomeUrl(session));
       return true;
     }
     return false;
@@ -87,38 +116,43 @@
     var roleEl = document.getElementById('headerOfficerRole');
     var avatarEl = document.getElementById('headerOfficerAvatar');
     var logoutBtn = document.getElementById('logoutBtn');
-
-    var fullName = String(
-      officer.fullName ||
-      officer.name ||
-      ''
-    ).trim() || 'Security Officer';
-    var badge = String(
-      officer.badge ||
-      officer.badgeNumber ||
-      officer.badgeNo ||
-      ''
-    ).trim();
-    var checkpoint = String(
-      officer.checkpoint ||
-      officer.assignedGate ||
-      officer.gate ||
-      ''
-    ).trim();
+    var brandLink = document.querySelector('.header-brand');
+    var brandSubtitle = document.querySelector('.brand-subtitle');
+    var isAdmin = officer.role === 'admin';
 
     if (nameEl) {
-      nameEl.textContent = fullName;
+      nameEl.textContent = officer.fullName || (isAdmin ? 'Administrator' : 'Security Officer');
     }
     if (roleEl) {
-      var roleParts = [];
-      if (badge) roleParts.push(badge);
-      if (checkpoint) roleParts.push(checkpoint);
-      if (!checkpoint) roleParts.push('Gate Officer');
-      roleEl.textContent = 'Jimma University · ' + roleParts.join(' · ');
+      roleEl.textContent = isAdmin ? 'System Administrator' : 'Jimma University · Gate Officer';
     }
     if (avatarEl) {
-      avatarEl.textContent = getInitials(fullName);
+      avatarEl.textContent = getInitials(officer.fullName);
     }
+    if (brandLink) {
+      brandLink.href = getHomeUrl(officer);
+    }
+    if (brandSubtitle) {
+      brandSubtitle.textContent = isAdmin
+        ? officer.fullName || officer.username || 'Administrator'
+        : 'Security Officer Portal';
+    }
+
+    var registrationBackLink = document.getElementById('registrationBackLink');
+    if (registrationBackLink) {
+      registrationBackLink.href = isAdmin ? 'admin-dashboard.html' : 'scan-pc.html';
+      registrationBackLink.querySelector('span').textContent = isAdmin
+        ? 'Back to Dashboard'
+        : 'Back to Scan';
+    }
+    var recentLookupsBackLink = document.getElementById('recentLookupsBackLink');
+    if (recentLookupsBackLink) {
+      recentLookupsBackLink.href = isAdmin ? 'admin-dashboard.html' : 'scan-pc.html';
+      recentLookupsBackLink.querySelector('span').textContent = isAdmin
+        ? 'Back to Dashboard'
+        : 'Back to Scan';
+    }
+
     if (logoutBtn) {
       logoutBtn.addEventListener('click', function () {
         clearSession();
@@ -183,12 +217,64 @@
     }
   }
 
-  function getRecentLookups() {
+  function readLookupStorageRaw() {
     try {
-      var raw = sessionStorage.getItem(LOOKUPS_KEY);
+      return localStorage.getItem(LOOKUPS_KEY);
+    } catch (e) {
+      try {
+        return sessionStorage.getItem(LOOKUPS_KEY);
+      } catch (err) {
+        return null;
+      }
+    }
+  }
+
+  function writeLookupStorage(list) {
+    var serialized = JSON.stringify(list);
+    try {
+      localStorage.setItem(LOOKUPS_KEY, serialized);
+    } catch (e) {
+      try {
+        sessionStorage.setItem(LOOKUPS_KEY, serialized);
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  function clearLegacySessionLookups() {
+    try {
+      sessionStorage.removeItem(LEGACY_LOOKUPS_KEY);
+    } catch (e) {
+      // Ignore
+    }
+  }
+
+  function pruneExpiredLookups(list, nowMs) {
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    return list.filter(function (item) {
+      if (!item || typeof item !== 'object') return false;
+      var createdAt = Number(item.createdAt);
+      if (!Number.isFinite(createdAt)) return false;
+      var expiresAt = Number(item.expiresAt);
+      var cutoff = Number.isFinite(expiresAt) ? expiresAt : createdAt + LOOKUP_RETENTION_MS;
+      return now < cutoff && now - createdAt < LOOKUP_RETENTION_MS;
+    });
+  }
+
+  function getRecentLookups() {
+    clearLegacySessionLookups();
+    try {
+      var raw = readLookupStorageRaw();
       if (!raw) return [];
       var list = JSON.parse(raw);
-      return Array.isArray(list) ? list : [];
+      if (!Array.isArray(list)) return [];
+
+      var valid = pruneExpiredLookups(list, Date.now());
+      if (valid.length !== list.length) {
+        writeLookupStorage(valid);
+      }
+      return valid;
     } catch (e) {
       return [];
     }
@@ -196,14 +282,37 @@
 
   function addRecentLookup(entry) {
     try {
+      var now = Date.now();
       var list = getRecentLookups();
-      list.unshift(entry);
-      if (list.length > 6) {
-        list = list.slice(0, 6);
+      var normalized = Object.assign({}, entry, {
+        createdAt: Number.isFinite(Number(entry && entry.createdAt)) ? Number(entry.createdAt) : now,
+        expiresAt:
+          Number.isFinite(Number(entry && entry.expiresAt))
+            ? Number(entry.expiresAt)
+            : now + LOOKUP_RETENTION_MS
+      });
+      list.unshift(normalized);
+      if (list.length > MAX_RECENT_LOOKUPS) {
+        list = list.slice(0, MAX_RECENT_LOOKUPS);
       }
-      sessionStorage.setItem(LOOKUPS_KEY, JSON.stringify(list));
+      writeLookupStorage(list);
+      return normalized;
     } catch (e) {
-      // Ignore storage errors
+      return null;
+    }
+  }
+
+  function clearRecentLookups() {
+    try {
+      localStorage.removeItem(LOOKUPS_KEY);
+    } catch (e) {
+      // Ignore
+    }
+    try {
+      sessionStorage.removeItem(LOOKUPS_KEY);
+      sessionStorage.removeItem(LEGACY_LOOKUPS_KEY);
+    } catch (err) {
+      // Ignore
     }
   }
 
@@ -218,11 +327,40 @@
     );
   }
 
+  function formatLookupTimestamp(ms) {
+    var dt = new Date(Number(ms));
+    if (Number.isNaN(dt.getTime())) return '';
+    return dt.toLocaleString([], {
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    });
+  }
+
+  function formatRemainingTime(expiresAtMs) {
+    var diff = Number(expiresAtMs) - Date.now();
+    if (!Number.isFinite(diff) || diff <= 0) return 'Expiring';
+    var totalMinutes = Math.ceil(diff / 60000);
+    var hours = Math.floor(totalMinutes / 60);
+    var mins = totalMinutes % 60;
+    if (hours > 0) {
+      return hours + 'h ' + mins + 'm left';
+    }
+    return mins + 'm left';
+  }
+
   global.DPVS = {
+    API_BASE_URL: API_BASE_URL,
+    LOOKUP_RETENTION_MS: LOOKUP_RETENTION_MS,
     escapeHtml: escapeHtml,
     getSession: getSession,
     setSession: setSession,
+    getAuthToken: getAuthToken,
     clearSession: clearSession,
+    getHomeUrl: getHomeUrl,
     requireAuth: requireAuth,
     redirectIfAuthenticated: redirectIfAuthenticated,
     initAppHeader: initAppHeader,
@@ -232,6 +370,9 @@
     getQueryParam: getQueryParam,
     getRecentLookups: getRecentLookups,
     addRecentLookup: addRecentLookup,
-    formatTimeNow: formatTimeNow
+    clearRecentLookups: clearRecentLookups,
+    formatTimeNow: formatTimeNow,
+    formatLookupTimestamp: formatLookupTimestamp,
+    formatRemainingTime: formatRemainingTime
   };
 })(window);
