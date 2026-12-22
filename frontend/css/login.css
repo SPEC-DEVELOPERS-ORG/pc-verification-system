@@ -97,6 +97,13 @@
   margin-bottom: 1rem;
 }
 
+.login-access-note {
+  margin: 1rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
 .login-input {
   background-color: #ffffff;
   border: 1px solid #dfe5ef;
@@ -180,22 +187,69 @@
   gap: 0.35rem;
 }
 
-.demo-credentials-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1rem;
+.demo-credentials-hint {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
-.demo-credentials-list code {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--navy-900);
-  background-color: var(--navy-100);
-  padding: 0.1rem 0.35rem;
+.login-demo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
+
+.login-demo-chip {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
+  padding: 0.35rem 0.55rem;
+  font-size: 0.76rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.login-demo-chip:hover {
+  background-color: var(--navy-50);
+  border-color: var(--navy-700);
+}
+
+.login-demo-chip:focus-visible {
+  outline: 2px solid var(--navy-600);
+  outline-offset: 1px;
+}
+
+.login-demo-chip code {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--navy-900);
+}
+
+.login-demo-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 3px;
+}
+
+.login-demo-tag.is-valid {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+}
+
+.login-demo-tag.is-error {
+  background-color: var(--error-bg);
+  color: var(--error-text);
+}
+
+.login-demo-tag.is-warning {
+  background-color: var(--warning-bg);
+  color: var(--warning-text);
 }
 
 .login-footer-note {

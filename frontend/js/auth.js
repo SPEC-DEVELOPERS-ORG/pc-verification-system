@@ -1,8 +1,9 @@
 /**
  * auth.js
  * ============================================================================
- * Handles Security Officer login, field validation, password visibility toggle,
- * and demo-credential autofill on pages/login.html.
+ * Handles username/password login for all account roles against POST /api/auth/login,
+ * password visibility toggle, and
+ * JWT/session persistence on pages/login.html.
  */
 
 (function () {
@@ -13,93 +14,27 @@
   }
 
   var form = document.getElementById('loginForm');
+  var usernameInput = document.getElementById('loginUsername');
+  var usernameError = document.getElementById('usernameError');
   var passwordInput = document.getElementById('officerPassword');
   var passwordError = document.getElementById('passwordError');
   var loginAlert = document.getElementById('loginAlert');
   var submitBtn = document.getElementById('loginSubmitBtn');
 
   var toggleBtn = document.getElementById('togglePasswordBtn');
-  var toggleText = document.getElementById('togglePasswordText');
   var eyeShow = document.getElementById('eyeIconShow');
   var eyeHide = document.getElementById('eyeIconHide');
-  var fillDemoBtn = document.getElementById('fillDemoBtn');
 
-  function setFieldError(inputEl, errorEl, message) {
-    if (!inputEl || !errorEl) return;
+  function setPasswordError(message) {
+    if (!passwordInput || !passwordError) return;
     if (message) {
-      inputEl.classList.add('is-invalid');
-      errorEl.textContent = message;
-      errorEl.classList.remove('hidden');
+      passwordInput.classList.add('is-invalid');
+      passwordError.textContent = message;
+      passwordError.classList.remove('hidden');
     } else {
-      inputEl.classList.remove('is-invalid');
-      errorEl.textContent = '';
-      errorEl.classList.add('hidden');
-    }
-  }
-
-  function clearAllErrors() {
-    setFieldError(passwordInput, passwordError, '');
-    window.DPVS.clearAlert(loginAlert);
-  }
-
-  function getApiBaseUrl() {
-    var configuredUrl =
-      window.DPVS_API_URL ||
-      (document.querySelector('meta[name="api-base-url"]') &&
-        document.querySelector('meta[name="api-base-url"]').getAttribute('content'));
-
-    return String(configuredUrl || 'http://localhost:5000/api/v1').replace(/\/$/, '');
-  }
-
-  async function loginWithBackend(password) {
-    var controller =
-      typeof AbortController === 'function' ? new AbortController() : null;
-    var timeoutId = null;
-
-    if (controller) {
-      timeoutId = window.setTimeout(function () {
-        controller.abort();
-      }, 5000);
-    }
-
-    try {
-      var response = await fetch(getApiBaseUrl() + '/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify({
-          password: password
-        }),
-        signal: controller ? controller.signal : undefined,
-        credentials: 'include'
-      });
-
-      var payload = null;
-      try {
-        payload = await response.json();
-      } catch (error) {
-        payload = null;
-      }
-
-      if (!response.ok) {
-        var apiError = new Error(
-          (payload && (payload.message || payload.error)) ||
-            'Authentication failed.'
-        );
-        apiError.code = 'AUTH_BACKEND_ERROR';
-        throw apiError;
-      }
-
-      var officer = payload && (payload.officer || payload.user || payload.data);
-      if (!officer) {
-        throw new Error('The authentication service returned an invalid response.');
-      }
-
-      return { officer: officer };
-    } finally {
-      if (timeoutId) window.clearTimeout(timeoutId);
+      passwordInput.classList.remove('is-invalid');
+      passwordError.textContent = '';
+      passwordError.classList.add('hidden');
     }
   }
 
@@ -114,81 +49,122 @@
     });
   }
 
-  if (fillDemoBtn) {
-    fillDemoBtn.addEventListener('click', function () {
-      var demo = window.MockApi.getDemoData().officers[0];
-      clearAllErrors();
-      passwordInput.value = demo.password;
-      passwordInput.focus();
-    });
-  }
-
   if (passwordInput) {
     passwordInput.addEventListener('input', function () {
-      setFieldError(passwordInput, passwordError, '');
+      setPasswordError('');
       window.DPVS.clearAlert(loginAlert);
     });
   }
 
+  if (usernameInput) {
+    usernameInput.addEventListener('input', function () {
+      usernameInput.classList.remove('is-invalid');
+      if (usernameError) {
+        usernameError.textContent = '';
+        usernameError.classList.add('hidden');
+      }
+      window.DPVS.clearAlert(loginAlert);
+    });
+  }
+
+  var demoChips = document.querySelectorAll('.login-demo-chip[data-demo-username]');
+  demoChips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      if (!usernameInput || !passwordInput) return;
+      usernameInput.value = chip.getAttribute('data-demo-username') || '';
+      passwordInput.value = chip.getAttribute('data-demo-password') || '';
+      usernameInput.classList.remove('is-invalid');
+      setPasswordError('');
+      if (usernameError) {
+        usernameError.textContent = '';
+        usernameError.classList.add('hidden');
+      }
+      window.DPVS.clearAlert(loginAlert);
+      usernameInput.focus();
+    });
+  });
+
   if (form) {
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
-      clearAllErrors();
-
-      var password = passwordInput.value;
-      var hasError = false;
-
-      if (!password) {
-        setFieldError(passwordInput, passwordError, 'Please enter your password.');
-        hasError = true;
+      setPasswordError('');
+      if (usernameInput && usernameError) {
+        usernameInput.classList.remove('is-invalid');
+        usernameError.textContent = '';
+        usernameError.classList.add('hidden');
       }
+      window.DPVS.clearAlert(loginAlert);
 
-      if (hasError) {
+      var username = usernameInput ? usernameInput.value.trim() : '';
+      var password = passwordInput ? passwordInput.value : '';
+
+      if (!username) {
+        if (usernameInput && usernameError) {
+          usernameInput.classList.add('is-invalid');
+          usernameError.textContent = 'Please enter your username.';
+          usernameError.classList.remove('hidden');
+          usernameInput.focus();
+        }
         window.DPVS.showAlert(
           loginAlert,
           'error',
-          'Missing Credentials',
-          'Please fill in all required login fields before continuing.'
+          'Username Required',
+          'Please enter your username before signing in.'
         );
         return;
       }
 
-      window.DPVS.setButtonLoading(submitBtn, true, 'Verifying credentials...');
+      if (!password || !password.trim()) {
+        setPasswordError('Please enter your password.');
+        window.DPVS.showAlert(
+          loginAlert,
+          'error',
+          'Password Required',
+          'Please enter your password before signing in.'
+        );
+        if (passwordInput) passwordInput.focus();
+        return;
+      }
+
+      window.DPVS.setButtonLoading(submitBtn, true, 'Signing In...');
 
       try {
-        var result;
+        var response = await fetch(window.DPVS.API_BASE_URL + '/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ username: username, password: password })
+        });
 
+        var data = null;
         try {
-          result = await loginWithBackend(password);
-        } catch (backendError) {
-          var isNetworkFailure =
-            backendError &&
-            (
-              backendError.name === 'AbortError' ||
-              backendError.name === 'TypeError' ||
-              backendError.code === 'NETWORK_ERROR'
-            );
-
-          if (!isNetworkFailure || !window.MockApi) {
-            throw backendError;
-          }
-
-          result = await window.MockApi.loginOfficer({
-            identifier: 'officer.gate1',
-            password: password
-          });
+          data = await response.json();
+        } catch (parseErr) {
+          data = null;
         }
 
-        window.DPVS.setSession(result.officer);
-        window.location.href = 'scan-pc.html';
+        if (!response.ok || !data || !data.success || !data.token || !data.user) {
+          var serverMessage =
+            data && data.message
+              ? data.message
+              : 'Authentication failed (HTTP ' + response.status + ').';
+          window.DPVS.showAlert(loginAlert, 'error', 'Authentication Failed', serverMessage);
+          if (passwordInput) passwordInput.focus();
+          return;
+        }
+
+        window.DPVS.setSession(data.user, data.token);
+        window.location.href = window.DPVS.getHomeUrl(data.user);
       } catch (err) {
         window.DPVS.showAlert(
           loginAlert,
           'error',
-          'Authentication Failed',
-          err && err.message ? err.message : 'Unable to sign in. Please check your credentials.'
+          'Backend Connection Error',
+          'Unable to reach the authentication server at ' +
+            window.DPVS.API_BASE_URL +
+            '. Make sure the shared Node.js backend is running.'
         );
-        passwordInput.focus();
       } finally {
         window.DPVS.setButtonLoading(submitBtn, false);
       }
