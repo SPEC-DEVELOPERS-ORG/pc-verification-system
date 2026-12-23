@@ -28,7 +28,7 @@
           <div id="headerOfficerAvatar" class="officer-avatar" aria-hidden="true">SO</div>
           <div class="officer-meta">
             <span id="headerOfficerName" class="officer-name">Security Officer</span>
-            <span id="headerOfficerRole" class="officer-role">Jimma University · Gate Officer</span>
+            <span id="headerOfficerRole" class="officer-role">Campus Gate</span>
           </div>
         </div>
         <button type="button" id="logoutBtn" class="btn-logout">
@@ -44,17 +44,27 @@
   </header>
 
   <main class="main-content">
-    <section class="welcome-banner" aria-labelledby="welcomeHeading">
-      <div>
-        <h1 id="welcomeHeading" class="welcome-title">Welcome, Security Officer</h1>
-        <p id="welcomeSubtitle" class="welcome-subtitle">
-          Jimma University Gate Checkpoint. Scan or enter a computer serial number to retrieve holder details.
-        </p>
+    <section id="adminScanRestriction" class="card admin-scan-restriction hidden" aria-labelledby="adminScanRestrictionHeading">
+      <div class="card-body">
+        <span class="admin-scan-eyebrow">ADMIN ACCESS</span>
+        <h1 id="adminScanRestrictionHeading" class="card-title">PC scanning is for officers</h1>
+        <p class="register-cta-text">Administrators can manage registrations and system accounts from the admin dashboard.</p>
+        <a href="../../dashboard/page/admin-dashboard.html" class="btn btn-primary">Back to Dashboard</a>
       </div>
-      <span class="badge badge-info">Gate Checkpoint Active</span>
     </section>
 
-    <div class="scanner-grid">
+    <div id="officerScanWorkspace" class="hidden">
+      <section class="welcome-banner" aria-labelledby="welcomeHeading">
+        <div>
+          <h1 id="welcomeHeading" class="welcome-title">Welcome, Officer</h1>
+          <p id="welcomeSubtitle" class="welcome-subtitle">
+            Scan or enter a computer serial number to retrieve the registered student profile for visual inspection.
+          </p>
+        </div>
+        <span class="badge badge-info">Gate Checkpoint Active</span>
+      </section>
+
+      <div class="scanner-grid">
       <!-- Primary Action Card: Verify a Computer -->
       <section class="card" aria-labelledby="verifyCardTitle">
         <div class="card-header">
@@ -202,6 +212,7 @@
           </div>
         </section>
       </aside>
+      </div>
     </div>
   </main>
 
@@ -214,6 +225,6 @@
 
   <script src="../js/mock-data.js"></script>
   <script src="../js/main.js"></script>
-  <script src="../js/scanner.js"></script>
+  <script src="../js/scanner.js?v=admin-scan-access"></script>
 </body>
 </html>
