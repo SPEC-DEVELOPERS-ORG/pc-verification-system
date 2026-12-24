@@ -60,7 +60,7 @@
       <div>
         <h1 class="page-title">Holder Details &amp; Visual Verification</h1>
         <p class="page-subtitle">
-          Retrieved record for visual identity comparison by the gate security officer.
+          Retrieved record for identity verification by the gate security officer.
         </p>
       </div>
     </div>
@@ -86,7 +86,7 @@
     <!-- Retrieved Record Content -->
     <div id="detailsContent" class="hidden">
       <div class="verification-grid">
-        <!-- Student Information & Two Clear Photographs -->
+        <!-- Student Information & Photograph -->
         <section class="card" aria-labelledby="studentInfoTitle">
           <div class="card-header">
             <h2 id="studentInfoTitle" class="card-title">
@@ -100,7 +100,7 @@
           </div>
 
           <div class="card-body">
-            <!-- Side-by-side Photographs for Comparison -->
+            <!-- Registered Student Photograph -->
             <div class="photo-comparison-grid">
               <figure class="photo-frame-card" style="margin:0;">
                 <figcaption class="photo-frame-label">
@@ -113,48 +113,6 @@
                     src=""
                     alt="Registered student photograph"
                   />
-                </div>
-              </figure>
-
-              <figure class="photo-frame-card" style="margin:0;">
-                <figcaption class="photo-frame-label">
-                  <span>University ID Card Photograph</span>
-                  <span class="badge badge-info">ID Scan</span>
-                </figcaption>
-                <div class="id-card-photo-box">
-                  <div class="university-id-card" aria-label="University ID Card Photograph">
-                    <div class="id-card-top">
-                      <span class="id-card-univ">University Student ID</span>
-                      <span class="id-card-tag">OFFICIAL</span>
-                    </div>
-                    <div class="id-card-body">
-                      <div class="id-card-portrait">
-                        <img
-                          id="idCardPortraitImg"
-                          src=""
-                          alt="University ID card portrait"
-                        />
-                      </div>
-                      <div class="id-card-fields">
-                        <div>
-                          <span class="id-card-field-label">Full Name</span>
-                          <span id="idCardName" class="id-card-field-value">&mdash;</span>
-                        </div>
-                        <div>
-                          <span class="id-card-field-label">University ID</span>
-                          <span id="idCardNumber" class="id-card-field-value mono">&mdash;</span>
-                        </div>
-                        <div>
-                          <span class="id-card-field-label">Department</span>
-                          <span id="idCardDept" class="id-card-field-value">&mdash;</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="id-card-footer">
-                      <div class="id-card-barcode" aria-hidden="true"></div>
-                      <span id="idCardValidity" class="id-card-valid">Valid</span>
-                    </div>
-                  </div>
                 </div>
               </figure>
             </div>
@@ -221,7 +179,7 @@
       <!-- Verification Navigation Actions -->
       <div class="verification-actions-bar">
         <span class="form-hint">
-          Finished inspecting the person, physical ID card, and computer?
+          Finished inspecting the holder and computer?
         </span>
         <div class="verification-action-buttons">
           <a href="scan-pc.html?focus=1" class="btn btn-primary">
