@@ -1,65 +1,62 @@
--- ============================================================================
--- Jimma University Digital PC Verification System
--- Shared Application Database Schema (MySQL 8+)
+-- Digital PC Verification System
+-- Database Schema, Revision 4 (Revision 3 with four team changes)
+-- MySQL 8.0.16+ | InnoDB
+-- Run on a fresh database. No existing records are deleted.
 --
--- Used by BOTH:
---   1. Security Officer Frontend
---   2. Admin Dashboard Frontend
--- ============================================================================
+-- Changes from Revision 3:
+--   1. A student may own several ACTIVE computers (no one-active-computer rule).
+--   2. Database name matches backend/.env.example (DB_NAME=jimma_pc_verification).
+--   3. students.profile_photo is required.
+--   4. Registration history is not stored: computers has no created_via or
+--      created_by_admin_id, so admins and computers are no longer linked.
+--   5. A student who leaves the university is permanently deleted (delete the
+--      student's computers first, then the student, in one transaction), so
+--      students.is_active is removed.
+--   6. students.academic_year stays required.
 
 CREATE DATABASE IF NOT EXISTS jimma_pc_verification
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE jimma_pc_verification;
 
--- ----------------------------------------------------------------------------
--- 1. Users Table (Security Officers & Administrators)
--- Each active account signs in with a username and password.
--- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS users (
-  id VARCHAR(36) PRIMARY KEY,
-  full_name VARCHAR(120) NOT NULL,
-  username VARCHAR(80) UNIQUE NULL,
-  email VARCHAR(160) UNIQUE NULL,
+-- 1. Individual administrator accounts
+--    (security officers share one login kept in backend config, not here)
+CREATE TABLE admins (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(50) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('officer', 'admin') NOT NULL DEFAULT 'officer',
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  full_name VARCHAR(100) NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- ----------------------------------------------------------------------------
--- 2. Mock Student Records Table (Demo substitute until University SIS integration)
--- Separate from users so officer accounts and student identities never mix.
--- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS students (
-  id VARCHAR(36) PRIMARY KEY,
-  university_id VARCHAR(64) NOT NULL UNIQUE,
-  full_name VARCHAR(150) NOT NULL,
-  department VARCHAR(150) NOT NULL,
-  academic_year VARCHAR(80) NULL,
-  photo_url VARCHAR(255) NULL,
-  sis_external_ref VARCHAR(120) NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+-- 2. Student records (imported from an authorized source)
+CREATE TABLE students (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  university_id VARCHAR(30) NOT NULL UNIQUE,
+  full_name VARCHAR(100) NOT NULL,
+  department VARCHAR(100) NOT NULL,
+  academic_year VARCHAR(20) NOT NULL,
+  profile_photo VARCHAR(500) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- ----------------------------------------------------------------------------
--- 3. Registered Computers Table (Future PC Registration & Serial Verification)
--- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS computers (
-  id VARCHAR(36) PRIMARY KEY,
-  serial_number VARCHAR(120) NOT NULL UNIQUE,
-  brand VARCHAR(80) NOT NULL,
-  model VARCHAR(120) NOT NULL,
-  student_id VARCHAR(36) NOT NULL,
-  registered_by_user_id VARCHAR(36) NOT NULL,
+-- 3. Computers: one student may own several active computers.
+CREATE TABLE computers (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  serial_number VARCHAR(100) NOT NULL UNIQUE,
+  brand VARCHAR(50) NOT NULL,
+  model VARCHAR(100) NOT NULL,
+  student_id INT UNSIGNED NOT NULL,
+  status ENUM('ACTIVE', 'INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   registered_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_computers_student
-    FOREIGN KEY (student_id) REFERENCES students(id)
-    ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT fk_computers_registered_by_user
-    FOREIGN KEY (registered_by_user_id) REFERENCES users(id)
-    ON DELETE RESTRICT ON UPDATE CASCADE
+  INDEX idx_computer_student (student_id),
+  INDEX idx_computer_status (status),
+  CONSTRAINT fk_computer_student FOREIGN KEY (student_id)
+    REFERENCES students(id) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB;
+
+-- 4. Verify tables
+SHOW TABLES;
+DESCRIBE admins;
+DESCRIBE students;
+DESCRIBE computers;
