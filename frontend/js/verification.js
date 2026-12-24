@@ -3,7 +3,7 @@
  * ============================================================================
  * Loads student and computer details for a scanned serial number on
  * pages/holder-details.html so the security officer can visually compare
- * the holder's photographs and details against the person at the gate.
+ * the holder's photograph and details against the person at the gate.
  */
 
 (function () {
@@ -20,12 +20,6 @@
   var detailsContent = document.getElementById('detailsContent');
 
   var studentPortraitImg = document.getElementById('studentPortraitImg');
-  var idCardPortraitImg = document.getElementById('idCardPortraitImg');
-  var idCardName = document.getElementById('idCardName');
-  var idCardNumber = document.getElementById('idCardNumber');
-  var idCardDept = document.getElementById('idCardDept');
-  var idCardValidity = document.getElementById('idCardValidity');
-
   var studentFullName = document.getElementById('studentFullName');
   var studentUniversityId = document.getElementById('studentUniversityId');
   var studentDepartment = document.getElementById('studentDepartment');
@@ -48,18 +42,6 @@
       studentPortraitImg.src = student.studentPhoto;
       studentPortraitImg.alt = 'Student photograph of ' + student.fullName;
     }
-    if (idCardPortraitImg) {
-      idCardPortraitImg.src = student.studentPhoto;
-      idCardPortraitImg.alt = 'University ID card portrait of ' + student.fullName;
-    }
-
-    if (idCardName) idCardName.textContent = student.fullName;
-    if (idCardNumber) idCardNumber.textContent = student.universityId;
-    if (idCardDept) idCardDept.textContent = student.department;
-    if (idCardValidity) {
-      idCardValidity.textContent = 'Exp: ' + (student.idCardExpires || 'Aug 2027');
-    }
-
     if (studentFullName) studentFullName.textContent = student.fullName;
     if (studentUniversityId) studentUniversityId.textContent = student.universityId;
     if (studentDepartment) studentDepartment.textContent = student.department;
