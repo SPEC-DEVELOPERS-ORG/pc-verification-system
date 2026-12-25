@@ -23,7 +23,6 @@ export const setupRateLimiter = rateLimit({
         message: "Too many setup attempts. Please try again later."
     }
 });
-
 export const officerLookupRateLimiter = rateLimit({
     windowMs: 60 * 1000,
     max: 120,

@@ -1,7 +1,10 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
 import { getCorsOrigins, isProduction } from "./config/env.js";
+import openApiSpec from "./docs/openapi.js";
+import authRoutes from "./routes/authRoutes.js";
 import computerRoutes from "./routes/computerRoutes.js";
 import studentRoutes from "./routes/studentRoutes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorMiddleware.js";
@@ -45,6 +48,30 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/computers", computerRoutes);
 app.use("/api/students", studentRoutes);
+
+app.get("/api/docs.json", (req, res) => {
+    res.status(200).json(openApiSpec);
+});
+
+app.use(
+    "/api/docs",
+    helmet({
+        contentSecurityPolicy: {
+            directives: {
+                defaultSrc: ["'self'"],
+                scriptSrc: ["'self'", "'unsafe-inline'"],
+                styleSrc: ["'self'", "'unsafe-inline'"],
+                imgSrc: ["'self'", "data:"]
+            }
+        }
+    }),
+    swaggerUi.serve,
+    swaggerUi.setup(openApiSpec, {
+        customSiteTitle: "PC Verification System — Auth API Docs"
+    })
+);
+
+app.use("/api/auth", authRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

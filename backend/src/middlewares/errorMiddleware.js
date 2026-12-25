@@ -9,7 +9,6 @@ const UNAVAILABLE_DB_CODES = new Set([
     "PROTOCOL_CONNECTION_LOST",
     "ER_CON_COUNT_ERROR"
 ]);
-
 const mapMySqlError = (err) => {
     switch (err.errno) {
         case 1062:
@@ -65,6 +64,17 @@ export const errorHandler = (err, req, res, next) => {
         });
     }
 
+    const parserStatus = err.status ?? err.statusCode;
+    if (typeof err.type === "string" && Number.isInteger(parserStatus) && parserStatus >= 400 && parserStatus <= 499) {
+        return res.status(parserStatus).json({
+            success: false,
+            code: err.type === "charset.unsupported" ? "UNSUPPORTED_CHARSET" : "INVALID_REQUEST_BODY",
+            message: err.type === "charset.unsupported"
+                ? "The request body uses an unsupported character set."
+                : "The request body could not be processed."
+        });
+    }
+
     if (err && typeof err.code === "string" && UNAVAILABLE_DB_CODES.has(err.code)) {
         console.error("Database connectivity error:", err.code, err.message);
         return res.status(503).json({
@@ -73,7 +83,6 @@ export const errorHandler = (err, req, res, next) => {
             message: "The registry database is temporarily unavailable. Please try again shortly."
         });
     }
-
     if (typeof err?.errno === "number") {
         const mapped = mapMySqlError(err);
         if (mapped) {

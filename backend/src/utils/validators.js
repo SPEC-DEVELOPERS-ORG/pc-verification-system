@@ -24,7 +24,6 @@ export const normalizeUniversityId = (value) =>
     String(value ?? "")
         .trim()
         .toUpperCase();
-
 export const isNonEmptyString = (value) =>
     typeof value === "string" && value.trim().length > 0;
 

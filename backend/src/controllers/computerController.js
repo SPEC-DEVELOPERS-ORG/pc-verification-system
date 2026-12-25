@@ -201,14 +201,30 @@ export const registerComputer = async (req, res, next) => {
             );
         }
 
+        const connection = await pool.getConnection();
         let insertResult;
+        let createdRows;
         try {
-            [insertResult] = await pool.execute(
+            await connection.beginTransaction();
+            [insertResult] = await connection.execute(
                 `INSERT INTO computers (serial_number, brand, model, student_id, status)
                  VALUES (?, ?, ?, ?, 'ACTIVE')`,
                 [serialNumber, brand, model, student.id]
             );
+            [createdRows] = await connection.execute(
+                `SELECT id, serial_number, brand, model, status, registered_at
+                 FROM computers
+                 WHERE id = ?
+                 LIMIT 1`,
+                [insertResult.insertId]
+            );
+            await connection.commit();
         } catch (err) {
+            try {
+                await connection.rollback();
+            } catch {
+                // Preserve the original database error.
+            }
             if (err && err.errno === 1062) {
                 return next(
                     new ApiError(
@@ -219,15 +235,9 @@ export const registerComputer = async (req, res, next) => {
                 );
             }
             throw err;
+        } finally {
+            connection.release();
         }
-
-        const [createdRows] = await pool.execute(
-            `SELECT id, serial_number, brand, model, status, registered_at
-             FROM computers
-             WHERE id = ?
-             LIMIT 1`,
-            [insertResult.insertId]
-        );
 
         const computerRecord = createdRows.length
             ? formatComputer(createdRows[0])
