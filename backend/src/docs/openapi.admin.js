@@ -102,13 +102,17 @@ const adminOpenApiPaths = {
                 401: { description: "Missing, invalid, or expired Bearer token." },
                 403: { description: "Caller is not an active administrator." },
                 404: { description: "Computer or student not found." },
-                409: { description: "Duplicate serial number or transfer of non-ACTIVE computer." }
+                409: {
+                    description:
+                        "Duplicate serial number, transfer of non-ACTIVE computer, or stale expectedStatus."
+                }
             }
         },
         delete: {
             tags: ["Admin"],
             summary: "Permanently delete a computer",
-            description: "Deletes the computer row only. Student records are never deleted.",
+            description:
+                "Deletes the computer row only. Student records are never deleted. Accepts optional expectedSerialNumber and expectedUniversityId query parameters to reject stale confirmations with 409.",
             security: [{ bearerAuth: [] }],
             parameters: [
                 {
@@ -117,14 +121,34 @@ const adminOpenApiPaths = {
                     required: true,
                     schema: { type: "integer", minimum: 1 },
                     description: "Computer registration ID"
+                },
+                {
+                    name: "expectedSerialNumber",
+                    in: "query",
+                    required: false,
+                    schema: { type: "string", maxLength: 100 },
+                    description:
+                        "Optional optimistic-concurrency check matching the serial number confirmed by the admin."
+                },
+                {
+                    name: "expectedUniversityId",
+                    in: "query",
+                    required: false,
+                    schema: { type: "string", maxLength: 30 },
+                    description:
+                        "Optional optimistic-concurrency check matching the student university ID confirmed by the admin."
                 }
             ],
             responses: {
                 200: { description: "Computer deleted permanently." },
-                400: { description: "Invalid computer ID." },
+                400: { description: "Invalid computer ID or precondition query parameter." },
                 401: { description: "Missing, invalid, or expired Bearer token." },
                 403: { description: "Caller is not an active administrator." },
-                404: { description: "Computer not found." }
+                404: { description: "Computer not found." },
+                409: {
+                    description:
+                        "Registration changed since it was loaded (expectedSerialNumber or expectedUniversityId mismatch)."
+                }
             }
         }
     },
@@ -226,6 +250,13 @@ export const adminOpenApiSchemas = {
                 enum: ["ACTIVE", "INACTIVE"],
                 example: "ACTIVE",
                 description: "Optional; keeps the current status if omitted."
+            },
+            expectedStatus: {
+                type: "string",
+                enum: ["ACTIVE", "INACTIVE"],
+                example: "ACTIVE",
+                description:
+                    "Optional optimistic-concurrency check; returns 409 STALE_STATUS if the stored status no longer matches."
             },
             studentFullName: {
                 type: "string",

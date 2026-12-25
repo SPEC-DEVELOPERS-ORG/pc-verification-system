@@ -58,14 +58,14 @@ const validateRequiredText = (rawValue, label, maxLength, { collapseSpaces = tru
     return value;
 };
 
-const validateComputerStatus = (rawStatus) => {
+const validateComputerStatus = (rawStatus, label = "Status") => {
     if (rawStatus === undefined) {
         return undefined;
     }
     if (typeof rawStatus !== "string") {
         throw new ApiError(
             400,
-            "Status must be either ACTIVE or INACTIVE.",
+            `${label} must be either ACTIVE or INACTIVE.`,
             "VALIDATION_ERROR"
         );
     }
@@ -73,11 +73,32 @@ const validateComputerStatus = (rawStatus) => {
     if (!ALLOWED_COMPUTER_STATUSES.has(normalized)) {
         throw new ApiError(
             400,
-            "Status must be either ACTIVE or INACTIVE.",
+            `${label} must be either ACTIVE or INACTIVE.`,
             "VALIDATION_ERROR"
         );
     }
     return normalized;
+};
+
+const validateOptionalExpectedText = (rawValue, label, maxLength) => {
+    if (rawValue === undefined) {
+        return undefined;
+    }
+    if (typeof rawValue !== "string") {
+        throw new ApiError(400, `${label} must be text.`, "VALIDATION_ERROR");
+    }
+    const value = rawValue.trim();
+    if (!value) {
+        throw new ApiError(400, `${label} must not be empty.`, "VALIDATION_ERROR");
+    }
+    if (value.length > maxLength) {
+        throw new ApiError(
+            400,
+            `${label} must not exceed ${maxLength} characters.`,
+            "VALIDATION_ERROR"
+        );
+    }
+    return value;
 };
 
 const validateUpdateComputerInput = (rawBody) => {
@@ -92,6 +113,7 @@ const validateUpdateComputerInput = (rawBody) => {
     const brand = validateRequiredText(body.brand, "Brand", MAX_LENGTHS.brand);
     const model = validateRequiredText(body.model, "Model", MAX_LENGTHS.model);
     const status = validateComputerStatus(body.status);
+    const expectedStatus = validateComputerStatus(body.expectedStatus, "Expected status");
 
     const hasUniversityId = body.universityId !== undefined;
     const hasStudentName = body.studentFullName !== undefined;
@@ -129,6 +151,7 @@ const validateUpdateComputerInput = (rawBody) => {
         brand,
         model,
         status,
+        expectedStatus,
         universityId,
         studentFullName
     };
@@ -234,6 +257,18 @@ export const updateComputer = async (req, res, next) => {
         }
 
         const existingComputer = computerRows[0];
+
+        if (
+            input.expectedStatus !== undefined &&
+            input.expectedStatus !== existingComputer.status
+        ) {
+            throw new ApiError(
+                409,
+                "This computer's status changed since you opened it. Refresh the list and try again.",
+                "STALE_STATUS"
+            );
+        }
+
         let targetStudentId = existingComputer.student_id;
         let isTransfer = false;
 
@@ -322,21 +357,86 @@ export const updateComputer = async (req, res, next) => {
 };
 
 export const deleteComputer = async (req, res, next) => {
+    let connection;
+    let inTransaction = false;
+
     try {
         const computerId = parsePositiveId(req.params.id, "Computer");
+        const expectedSerialNumber = validateOptionalExpectedText(
+            req.query?.expectedSerialNumber,
+            "Expected serial number",
+            MAX_LENGTHS.serialNumber
+        );
+        const expectedUniversityId = validateOptionalExpectedText(
+            req.query?.expectedUniversityId,
+            "Expected university ID",
+            MAX_LENGTHS.universityId
+        );
 
-        const [result] = await pool.execute("DELETE FROM computers WHERE id = ?", [computerId]);
+        if (expectedSerialNumber === undefined && expectedUniversityId === undefined) {
+            const [result] = await pool.execute("DELETE FROM computers WHERE id = ?", [computerId]);
 
-        if (!result.affectedRows) {
+            if (!result.affectedRows) {
+                throw new ApiError(404, "Computer registration not found.", "COMPUTER_NOT_FOUND");
+            }
+
+            return res.status(200).json({
+                success: true,
+                message: "Computer registration deleted permanently."
+            });
+        }
+
+        connection = await pool.getConnection();
+        await connection.beginTransaction();
+        inTransaction = true;
+
+        const [rows] = await connection.execute(
+            `SELECT c.id, c.serial_number, s.university_id
+            FROM computers c
+            INNER JOIN students s ON c.student_id = s.id
+            WHERE c.id = ?
+            LIMIT 1
+            FOR UPDATE`,
+            [computerId]
+        );
+
+        if (!rows.length) {
             throw new ApiError(404, "Computer registration not found.", "COMPUTER_NOT_FOUND");
         }
+
+        const current = rows[0];
+        const serialMismatch =
+            expectedSerialNumber !== undefined &&
+            current.serial_number.trim().toLowerCase() !== expectedSerialNumber.toLowerCase();
+        const studentMismatch =
+            expectedUniversityId !== undefined &&
+            current.university_id.trim().toLowerCase() !== expectedUniversityId.toLowerCase();
+
+        if (serialMismatch || studentMismatch) {
+            throw new ApiError(
+                409,
+                "This computer registration changed since you loaded it. Refresh the list and confirm again before deleting.",
+                "STALE_RECORD"
+            );
+        }
+
+        await connection.execute("DELETE FROM computers WHERE id = ?", [computerId]);
+        await connection.commit();
+        inTransaction = false;
 
         return res.status(200).json({
             success: true,
             message: "Computer registration deleted permanently."
         });
     } catch (err) {
+        if (inTransaction) {
+            await safeRollback(connection);
+        }
         return next(err);
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 };
 
@@ -398,9 +498,20 @@ export const createAdmin = async (req, res, next) => {
         }
 
         const passwordHash = await bcrypt.hash(passwordCheck.value, BCRYPT_ROUNDS);
-        await pool.execute(
+        const [result] = await pool.execute(
             "INSERT INTO admins (username, password_hash, full_name, is_active) VALUES (?, ?, ?, TRUE)",
             [usernameCheck.value, passwordHash, fullNameCheck.value]
+        );
+
+        console.info(
+            JSON.stringify({
+                event: "admin_account_created",
+                createdAdminId: result?.insertId ?? null,
+                createdUsername: usernameCheck.value,
+                createdByAdminId: req.user?.id ?? null,
+                createdByUsername: req.user?.username ?? null,
+                timestamp: new Date().toISOString()
+            })
         );
 
         return res.status(201).json({

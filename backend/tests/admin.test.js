@@ -542,6 +542,75 @@ describe("PUT /api/admin/computers/:id", () => {
             )
         );
         assert.equal(partialTransfer.status, 400);
+
+        const badExpectedStatus = await request(
+            "/api/admin/computers/5",
+            jsonOptions(
+                "PUT",
+                { ...dashboardBody, expectedStatus: "ARCHIVED" },
+                authHeaders(adminToken)
+            )
+        );
+        assert.equal(badExpectedStatus.status, 400);
+    });
+
+    test("rejects update with 409 STALE_STATUS when expectedStatus does not match current status", async () => {
+        mockActiveAdminAuth(async () => {
+            throw new Error("Should use transaction connection");
+        });
+
+        const fake = createFakeConnection(async (sql) => {
+            if (sql.includes("FROM computers WHERE id = ?")) {
+                return [[{ id: 5, student_id: 10, status: "INACTIVE" }]];
+            }
+            throw new Error(`Unexpected SQL: ${sql}`);
+        });
+        mock.method(pool, "getConnection", async () => fake.connection);
+
+        const res = await request(
+            "/api/admin/computers/5",
+            jsonOptions(
+                "PUT",
+                { ...dashboardBody, status: "ACTIVE", expectedStatus: "ACTIVE" },
+                authHeaders(adminToken)
+            )
+        );
+        assert.equal(res.status, 409);
+        assert.equal(res.data.success, false);
+        assert.equal(res.data.code, "STALE_STATUS");
+        assert.equal(fake.state.rolledBack, true);
+        assert.equal(fake.state.released, true);
+    });
+
+    test("updates computer when expectedStatus matches current status", async () => {
+        mockActiveAdminAuth(async () => {
+            throw new Error("Should use transaction connection");
+        });
+
+        const fake = createFakeConnection(async (sql, params) => {
+            if (sql.includes("FROM computers WHERE id = ?")) {
+                return [[{ id: 5, student_id: 10, status: "ACTIVE" }]];
+            }
+            if (sql.startsWith("UPDATE computers")) {
+                assert.deepEqual(params, ["SN-DELL-501", "Dell", "Latitude 5430", "INACTIVE", 10, 5]);
+                return [{ affectedRows: 1 }];
+            }
+            throw new Error(`Unexpected SQL: ${sql}`);
+        });
+        mock.method(pool, "getConnection", async () => fake.connection);
+
+        const res = await request(
+            "/api/admin/computers/5",
+            jsonOptions(
+                "PUT",
+                { ...dashboardBody, expectedStatus: "ACTIVE" },
+                authHeaders(adminToken)
+            )
+        );
+        assert.equal(res.status, 200);
+        assert.equal(res.data.success, true);
+        assert.equal(fake.state.committed, true);
+        assert.equal(fake.state.released, true);
     });
 });
 
@@ -582,6 +651,78 @@ describe("DELETE /api/admin/computers/:id", () => {
         });
 
         const res = await request("/api/admin/computers/0", {
+            method: "DELETE",
+            headers: authHeaders(adminToken)
+        });
+        assert.equal(res.status, 400);
+        assert.equal(res.data.code, "VALIDATION_ERROR");
+    });
+
+    test("deletes computer when expectedSerialNumber and expectedUniversityId match", async () => {
+        mockActiveAdminAuth(async () => {
+            throw new Error("Should use transaction connection");
+        });
+
+        const fake = createFakeConnection(async (sql, params) => {
+            if (sql.includes("FROM computers c")) {
+                assert.deepEqual(params, [5]);
+                return [[{ id: 5, serial_number: "SN-DELL-500", university_id: "RU1234/15" }]];
+            }
+            if (sql.startsWith("DELETE FROM computers")) {
+                assert.deepEqual(params, [5]);
+                return [{ affectedRows: 1 }];
+            }
+            throw new Error(`Unexpected SQL: ${sql}`);
+        });
+        mock.method(pool, "getConnection", async () => fake.connection);
+
+        const res = await request(
+            "/api/admin/computers/5?expectedSerialNumber=SN-DELL-500&expectedUniversityId=RU1234%2F15",
+            {
+                method: "DELETE",
+                headers: authHeaders(adminToken)
+            }
+        );
+        assert.equal(res.status, 200);
+        assert.equal(res.data.success, true);
+        assert.equal(fake.state.committed, true);
+        assert.equal(fake.state.rolledBack, false);
+        assert.equal(fake.state.released, true);
+    });
+
+    test("rejects delete with 409 STALE_RECORD if computer was transferred after load", async () => {
+        mockActiveAdminAuth(async () => {
+            throw new Error("Should use transaction connection");
+        });
+
+        const fake = createFakeConnection(async (sql) => {
+            if (sql.includes("FROM computers c")) {
+                return [[{ id: 5, serial_number: "SN-DELL-500", university_id: "RU9999/16" }]];
+            }
+            throw new Error(`Should not delete stale row: ${sql}`);
+        });
+        mock.method(pool, "getConnection", async () => fake.connection);
+
+        const res = await request(
+            "/api/admin/computers/5?expectedSerialNumber=SN-DELL-500&expectedUniversityId=RU1234%2F15",
+            {
+                method: "DELETE",
+                headers: authHeaders(adminToken)
+            }
+        );
+        assert.equal(res.status, 409);
+        assert.equal(res.data.success, false);
+        assert.equal(res.data.code, "STALE_RECORD");
+        assert.equal(fake.state.rolledBack, true);
+        assert.equal(fake.state.released, true);
+    });
+
+    test("returns 400 for empty delete precondition", async () => {
+        mockActiveAdminAuth(async () => {
+            throw new Error("Should not execute delete");
+        });
+
+        const res = await request("/api/admin/computers/5?expectedUniversityId=%20%20", {
             method: "DELETE",
             headers: authHeaders(adminToken)
         });
