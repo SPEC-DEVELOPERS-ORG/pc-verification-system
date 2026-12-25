@@ -294,6 +294,7 @@
     document.getElementById('editComputerBrand').value = computer.brand || '';
     document.getElementById('editComputerModel').value = computer.model || '';
     document.getElementById('editComputerStatus').value = statusValue;
+    editComputerForm.dataset.expectedStatus = statusValue;
     window.DPVS.clearAlert(editComputerAlert);
     editComputerDialog.showModal();
     document.getElementById('editComputerSerial').focus();
@@ -306,6 +307,15 @@
     window.DPVS.clearAlert(editComputerAlert);
     window.DPVS.setButtonLoading(saveComputerEditBtn, true, 'Saving Changes...');
     var computerId = editComputerForm.dataset.computerId;
+    var payload = {
+      serialNumber: document.getElementById('editComputerSerial').value.trim().toUpperCase(),
+      brand: document.getElementById('editComputerBrand').value.trim(),
+      model: document.getElementById('editComputerModel').value.trim(),
+      status: document.getElementById('editComputerStatus').value
+    };
+    if (editComputerForm.dataset.expectedStatus) {
+      payload.expectedStatus = editComputerForm.dataset.expectedStatus;
+    }
 
     try {
       var result = await request(
@@ -313,12 +323,7 @@
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            serialNumber: document.getElementById('editComputerSerial').value.trim().toUpperCase(),
-            brand: document.getElementById('editComputerBrand').value.trim(),
-            model: document.getElementById('editComputerModel').value.trim(),
-            status: document.getElementById('editComputerStatus').value
-          })
+          body: JSON.stringify(payload)
         }
       );
       editComputerDialog.close();
@@ -354,8 +359,18 @@
     button.textContent = 'Deleting…';
     window.DPVS.clearAlert(computerAlert);
     try {
+      var deleteParams = new URLSearchParams();
+      if (computer.serialNumber) {
+        deleteParams.set('expectedSerialNumber', String(computer.serialNumber));
+      }
+      if (computer.universityId) {
+        deleteParams.set('expectedUniversityId', String(computer.universityId));
+      }
+      var deleteQuery = deleteParams.toString();
       var result = await request(
-        '/api/admin/computers/' + encodeURIComponent(computer.id),
+        '/api/admin/computers/' +
+          encodeURIComponent(computer.id) +
+          (deleteQuery ? '?' + deleteQuery : ''),
         { method: 'DELETE' }
       );
       var refreshed = await Promise.all([loadOverview(), loadComputers()]);

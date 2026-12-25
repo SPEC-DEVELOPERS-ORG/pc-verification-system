@@ -7,6 +7,7 @@ import openApiSpec from "./docs/openapi.js";
 import authRoutes from "./routes/authRoutes.js";
 import computerRoutes from "./routes/computerRoutes.js";
 import studentRoutes from "./routes/studentRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorMiddleware.js";
 
 const app = express();
@@ -72,6 +73,7 @@ app.use(
 );
 
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
