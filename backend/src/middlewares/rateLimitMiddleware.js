@@ -23,3 +23,38 @@ export const setupRateLimiter = rateLimit({
         message: "Too many setup attempts. Please try again later."
     }
 });
+export const officerLookupRateLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 120,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        code: "RATE_LIMIT_EXCEEDED",
+        message: "Too many lookup requests. Please wait a moment and try again."
+    }
+});
+
+export const studentVerifyRateLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 30,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        code: "RATE_LIMIT_EXCEEDED",
+        message: "Too many student verification attempts. Please try again shortly."
+    }
+});
+
+export const registerComputerRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        code: "RATE_LIMIT_EXCEEDED",
+        message: "Too many computer registration requests. Please try again later."
+    }
+});
