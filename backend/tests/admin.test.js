@@ -191,7 +191,7 @@ describe("GET /api/admin/overview", () => {
 });
 
 describe("GET /api/admin/computers", () => {
-    test("returns joined camelCase computer records with registeredBy: null", async () => {
+    test("returns joined camelCase computer records with status and academicYear", async () => {
         const registeredDate = new Date("2026-12-20T09:15:00.000Z");
         mockActiveAdminAuth(async () => [
             [
@@ -200,9 +200,11 @@ describe("GET /api/admin/computers", () => {
                     serial_number: "SN-DELL-500",
                     brand: "Dell",
                     model: "Latitude 5420",
+                    status: "ACTIVE",
                     student_full_name: "Abebe Kebede",
                     university_id: "RU1234/15",
                     department: "Computer Science",
+                    academic_year: "4th Year",
                     registered_at: registeredDate
                 }
             ]
@@ -216,15 +218,16 @@ describe("GET /api/admin/computers", () => {
         assert.ok(res.data.message);
         assert.deepEqual(res.data.computers, [
             {
-                id: "5",
+                id: 5,
                 serialNumber: "SN-DELL-500",
                 brand: "Dell",
                 model: "Latitude 5420",
+                status: "ACTIVE",
                 studentFullName: "Abebe Kebede",
                 universityId: "RU1234/15",
                 department: "Computer Science",
-                registeredAt: "2026-12-20T09:15:00.000Z",
-                registeredBy: null
+                academicYear: "4th Year",
+                registeredAt: "2026-12-20T09:15:00.000Z"
             }
         ]);
     });
@@ -242,6 +245,13 @@ describe("GET /api/admin/computers", () => {
 });
 
 describe("PUT /api/admin/computers/:id", () => {
+    const dashboardBody = {
+        serialNumber: "  SN-DELL-501  ",
+        brand: "  Dell  ",
+        model: "  Latitude   5430 ",
+        status: "inactive"
+    };
+
     const validBody = {
         serialNumber: "  SN-DELL-501  ",
         brand: "  Dell  ",
@@ -249,6 +259,40 @@ describe("PUT /api/admin/computers/:id", () => {
         studentFullName: "  Abebe   Kebede ",
         universityId: "  RU1234/15 "
     };
+
+    test("updates computer details and status (dashboard PR #20 payload) without querying students", async () => {
+        mockActiveAdminAuth(async () => {
+            throw new Error("Should use transaction connection");
+        });
+
+        const fake = createFakeConnection(async (sql, params) => {
+            if (sql.includes("FROM computers WHERE id = ?")) {
+                assert.deepEqual(params, [5]);
+                return [[{ id: 5, student_id: 10, status: "ACTIVE" }]];
+            }
+            if (sql.startsWith("UPDATE computers")) {
+                assert.deepEqual(params, ["SN-DELL-501", "Dell", "Latitude 5430", "INACTIVE", 10, 5]);
+                return [{ affectedRows: 1 }];
+            }
+            throw new Error(`Unexpected SQL: ${sql}`);
+        });
+        mock.method(pool, "getConnection", async () => fake.connection);
+
+        const res = await request(
+            "/api/admin/computers/5",
+            jsonOptions("PUT", dashboardBody, authHeaders(adminToken))
+        );
+        assert.equal(res.status, 200);
+        assert.equal(res.data.success, true);
+        assert.match(res.data.message, /updated/i);
+        assert.equal(fake.state.committed, true);
+        assert.equal(fake.state.rolledBack, false);
+        assert.equal(fake.state.released, true);
+        assert.equal(
+            fake.state.queries.some((q) => /students/i.test(q.sql)),
+            false
+        );
+    });
 
     test("updates computer inside a transaction without touching students", async () => {
         mockActiveAdminAuth(async () => {
@@ -265,7 +309,7 @@ describe("PUT /api/admin/computers/:id", () => {
                 return [[{ id: 10, university_id: "RU1234/15", full_name: "Abebe Kebede" }]];
             }
             if (sql.startsWith("UPDATE computers")) {
-                assert.deepEqual(params, ["SN-DELL-501", "Dell", "Latitude 5430", 10, 5]);
+                assert.deepEqual(params, ["SN-DELL-501", "Dell", "Latitude 5430", "ACTIVE", 10, 5]);
                 return [{ affectedRows: 1 }];
             }
             throw new Error(`Unexpected SQL: ${sql}`);
@@ -302,7 +346,7 @@ describe("PUT /api/admin/computers/:id", () => {
                 return [[{ id: 22, university_id: "RU9999/16", full_name: "Chaltu Gemechu" }]];
             }
             if (sql.startsWith("UPDATE computers")) {
-                assert.equal(params[3], 22);
+                assert.equal(params[4], 22);
                 return [{ affectedRows: 1 }];
             }
             throw new Error(`Unexpected SQL: ${sql}`);
@@ -476,6 +520,28 @@ describe("PUT /api/admin/computers/:id", () => {
             jsonOptions("PUT", { ...validBody, model: 12345 }, authHeaders(adminToken))
         );
         assert.equal(nonString.status, 400);
+
+        const badStatus = await request(
+            "/api/admin/computers/5",
+            jsonOptions("PUT", { ...dashboardBody, status: "DELETED" }, authHeaders(adminToken))
+        );
+        assert.equal(badStatus.status, 400);
+
+        const nonStringStatus = await request(
+            "/api/admin/computers/5",
+            jsonOptions("PUT", { ...dashboardBody, status: 1 }, authHeaders(adminToken))
+        );
+        assert.equal(nonStringStatus.status, 400);
+
+        const partialTransfer = await request(
+            "/api/admin/computers/5",
+            jsonOptions(
+                "PUT",
+                { ...dashboardBody, universityId: "RU1234/15" },
+                authHeaders(adminToken)
+            )
+        );
+        assert.equal(partialTransfer.status, 400);
     });
 });
 

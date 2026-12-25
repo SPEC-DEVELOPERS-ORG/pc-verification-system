@@ -12,6 +12,8 @@ import {
 // Matches BCRYPT_ROUNDS in src/controllers/authController.js.
 const BCRYPT_ROUNDS = 12;
 
+const ALLOWED_COMPUTER_STATUSES = new Set(["ACTIVE", "INACTIVE"]);
+
 const MAX_LENGTHS = {
     serialNumber: 100,
     brand: 50,
@@ -56,6 +58,28 @@ const validateRequiredText = (rawValue, label, maxLength, { collapseSpaces = tru
     return value;
 };
 
+const validateComputerStatus = (rawStatus) => {
+    if (rawStatus === undefined) {
+        return undefined;
+    }
+    if (typeof rawStatus !== "string") {
+        throw new ApiError(
+            400,
+            "Status must be either ACTIVE or INACTIVE.",
+            "VALIDATION_ERROR"
+        );
+    }
+    const normalized = rawStatus.trim().toUpperCase();
+    if (!ALLOWED_COMPUTER_STATUSES.has(normalized)) {
+        throw new ApiError(
+            400,
+            "Status must be either ACTIVE or INACTIVE.",
+            "VALIDATION_ERROR"
+        );
+    }
+    return normalized;
+};
+
 const validateUpdateComputerInput = (rawBody) => {
     const body = requirePlainObject(rawBody);
 
@@ -67,35 +91,46 @@ const validateUpdateComputerInput = (rawBody) => {
     );
     const brand = validateRequiredText(body.brand, "Brand", MAX_LENGTHS.brand);
     const model = validateRequiredText(body.model, "Model", MAX_LENGTHS.model);
-    const universityId = validateRequiredText(
-        body.universityId,
-        "University ID",
-        MAX_LENGTHS.universityId,
-        { collapseSpaces: false }
-    );
+    const status = validateComputerStatus(body.status);
 
-    if (typeof body.studentFullName !== "string") {
-        throw new ApiError(
-            400,
-            "Student full name is required and must be text.",
-            "VALIDATION_ERROR"
+    const hasUniversityId = body.universityId !== undefined;
+    const hasStudentName = body.studentFullName !== undefined;
+    let universityId;
+    let studentFullName;
+
+    if (hasUniversityId || hasStudentName) {
+        universityId = validateRequiredText(
+            body.universityId,
+            "University ID",
+            MAX_LENGTHS.universityId,
+            { collapseSpaces: false }
         );
-    }
-    const studentNameCheck = validateFullName(body.studentFullName);
-    if (!studentNameCheck.valid) {
-        throw new ApiError(
-            400,
-            studentNameCheck.message.replace(/^Full name/, "Student full name"),
-            "VALIDATION_ERROR"
-        );
+
+        if (typeof body.studentFullName !== "string") {
+            throw new ApiError(
+                400,
+                "Student full name is required and must be text.",
+                "VALIDATION_ERROR"
+            );
+        }
+        const studentNameCheck = validateFullName(body.studentFullName);
+        if (!studentNameCheck.valid) {
+            throw new ApiError(
+                400,
+                studentNameCheck.message.replace(/^Full name/, "Student full name"),
+                "VALIDATION_ERROR"
+            );
+        }
+        studentFullName = studentNameCheck.value;
     }
 
     return {
         serialNumber,
         brand,
         model,
+        status,
         universityId,
-        studentFullName: studentNameCheck.value
+        studentFullName
     };
 };
 
@@ -143,9 +178,11 @@ export const listComputers = async (req, res, next) => {
                 c.serial_number,
                 c.brand,
                 c.model,
+                c.status,
                 s.full_name AS student_full_name,
                 s.university_id,
                 s.department,
+                s.academic_year,
                 c.registered_at
             FROM computers c
             INNER JOIN students s ON c.student_id = s.id
@@ -153,16 +190,16 @@ export const listComputers = async (req, res, next) => {
         );
 
         const computers = rows.map((row) => ({
-            // String ID matches admin-dashboard.js strict comparison with data-computer-id.
-            id: String(row.id),
+            id: row.id,
             serialNumber: row.serial_number,
             brand: row.brand,
             model: row.model,
+            status: row.status,
             studentFullName: row.student_full_name,
             universityId: row.university_id,
             department: row.department,
-            registeredAt: formatTimestamp(row.registered_at),
-            registeredBy: null
+            academicYear: row.academic_year,
+            registeredAt: formatTimestamp(row.registered_at)
         }));
 
         return res.status(200).json({
@@ -197,47 +234,55 @@ export const updateComputer = async (req, res, next) => {
         }
 
         const existingComputer = computerRows[0];
+        let targetStudentId = existingComputer.student_id;
+        let isTransfer = false;
 
-        const [studentRows] = await connection.execute(
-            "SELECT id, university_id, full_name FROM students WHERE university_id = ? LIMIT 1",
-            [input.universityId]
-        );
-
-        if (!studentRows.length) {
-            throw new ApiError(
-                404,
-                "No student found with that university ID.",
-                "STUDENT_NOT_FOUND"
+        if (input.universityId !== undefined) {
+            const [studentRows] = await connection.execute(
+                "SELECT id, university_id, full_name FROM students WHERE university_id = ? LIMIT 1",
+                [input.universityId]
             );
+
+            if (!studentRows.length) {
+                throw new ApiError(
+                    404,
+                    "No student found with that university ID.",
+                    "STUDENT_NOT_FOUND"
+                );
+            }
+
+            const student = studentRows[0];
+
+            if (
+                normalizeText(input.studentFullName).toLowerCase() !==
+                normalizeText(student.full_name).toLowerCase()
+            ) {
+                throw new ApiError(
+                    400,
+                    "Student full name does not match the stored university record. Student records are read-only.",
+                    "STUDENT_NAME_MISMATCH"
+                );
+            }
+
+            isTransfer = Number(student.id) !== Number(existingComputer.student_id);
+            if (isTransfer && existingComputer.status !== "ACTIVE") {
+                throw new ApiError(
+                    409,
+                    "Only ACTIVE computers can be transferred to another student.",
+                    "TRANSFER_NOT_ALLOWED"
+                );
+            }
+
+            targetStudentId = student.id;
         }
 
-        const student = studentRows[0];
-
-        if (
-            normalizeText(input.studentFullName).toLowerCase() !==
-            normalizeText(student.full_name).toLowerCase()
-        ) {
-            throw new ApiError(
-                400,
-                "Student full name does not match the stored university record. Student records are read-only.",
-                "STUDENT_NAME_MISMATCH"
-            );
-        }
-
-        const isTransfer = Number(student.id) !== Number(existingComputer.student_id);
-        if (isTransfer && existingComputer.status !== "ACTIVE") {
-            throw new ApiError(
-                409,
-                "Only ACTIVE computers can be transferred to another student.",
-                "TRANSFER_NOT_ALLOWED"
-            );
-        }
+        const nextStatus = input.status ?? existingComputer.status;
 
         await connection.execute(
             `UPDATE computers
-            SET serial_number = ?, brand = ?, model = ?, student_id = ?
+            SET serial_number = ?, brand = ?, model = ?, status = ?, student_id = ?
             WHERE id = ?`,
-            [input.serialNumber, input.brand, input.model, student.id, computerId]
+            [input.serialNumber, input.brand, input.model, nextStatus, targetStudentId, computerId]
         );
 
         await connection.commit();
