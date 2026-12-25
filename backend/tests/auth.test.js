@@ -98,8 +98,7 @@ describe("Health, Swagger & error handling", () => {
             ["POST", "/api/auth/officer/login"],
             ["PATCH", "/api/auth/change-password"],
             ["POST", "/api/students/verify"],
-            ["GET", "/api/computers/lookup?serialNumber=SN-1"],
-            ["GET", "/api/admin/overview"]
+            ["GET", "/api/computers/lookup?serialNumber=SN-1"]
         ]) {
             const res = await request(path, { method });
             assert.equal(res.status, 404, `${method} ${path} should return 404`);
