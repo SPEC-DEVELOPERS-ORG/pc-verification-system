@@ -1,13 +1,41 @@
-// Start the backend development server
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
+import { getCorsOrigins, isProduction } from "./config/env.js";
+import openApiSpec from "./docs/openapi.js";
+import authRoutes from "./routes/authRoutes.js";
+import { errorHandler, notFoundHandler } from "./middlewares/errorMiddleware.js";
 
 const app = express();
 
 app.use(helmet());
-app.use(cors());
-app.use(express.json());
+
+const buildCorsOptions = () => {
+    const allowedOrigins = getCorsOrigins();
+
+    if (allowedOrigins.length > 0) {
+        return {
+            origin: (origin, callback) => {
+                if (!origin || allowedOrigins.includes(origin)) {
+                    return callback(null, true);
+                }
+                return callback(null, false);
+            },
+            credentials: true,
+            allowedHeaders: ["Content-Type", "Authorization", "X-Setup-Secret"]
+        };
+    }
+
+    return {
+        origin: isProduction() ? false : true,
+        credentials: true,
+        allowedHeaders: ["Content-Type", "Authorization", "X-Setup-Secret"]
+    };
+};
+
+app.use(cors(buildCorsOptions()));
+app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", (req, res) => {
     res.status(200).json({
@@ -15,5 +43,32 @@ app.get("/api/health", (req, res) => {
         message: "Backend is running successfully"
     });
 });
+
+app.get("/api/docs.json", (req, res) => {
+    res.status(200).json(openApiSpec);
+});
+
+app.use(
+    "/api/docs",
+    helmet({
+        contentSecurityPolicy: {
+            directives: {
+                defaultSrc: ["'self'"],
+                scriptSrc: ["'self'", "'unsafe-inline'"],
+                styleSrc: ["'self'", "'unsafe-inline'"],
+                imgSrc: ["'self'", "data:"]
+            }
+        }
+    }),
+    swaggerUi.serve,
+    swaggerUi.setup(openApiSpec, {
+        customSiteTitle: "PC Verification System — Auth API Docs"
+    })
+);
+
+app.use("/api/auth", authRoutes);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
