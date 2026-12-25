@@ -561,8 +561,41 @@
 }
 
 .computer-edit-form .admin-form-alert,
+.edit-student-readonly,
 .computer-edit-actions {
   grid-column: 1 / -1;
+}
+
+.edit-student-readonly {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted, #f6f8fb);
+}
+
+.edit-student-readonly-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 0.45rem;
+}
+
+.edit-student-readonly-grid dt {
+  margin-bottom: 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.edit-student-readonly-grid dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .computer-edit-actions {
@@ -675,7 +708,8 @@
   .admin-stat-grid,
   .admin-create-form,
   .computer-details-grid,
-  .computer-edit-form {
+  .computer-edit-form,
+  .edit-student-readonly-grid {
     grid-template-columns: 1fr;
   }
 
