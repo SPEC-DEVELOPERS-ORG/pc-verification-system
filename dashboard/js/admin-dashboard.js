@@ -136,7 +136,7 @@
     if (!computers.length) {
       showEmptyRow(
         computersTableBody,
-        6,
+        7,
         allComputers.length ? 'No computers match this search.' : 'No computers are registered.'
       );
       return;
@@ -148,6 +148,15 @@
       addCell(row, [computer.brand, computer.model].filter(Boolean).join(' '));
       addCell(row, computer.studentFullName);
       addCell(row, computer.universityId, 'mono');
+
+      var statusCell = document.createElement('td');
+      var statusBadge = document.createElement('span');
+      var isActive = String(computer.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+      statusBadge.className = isActive ? 'badge badge-success' : 'badge badge-neutral';
+      statusBadge.textContent = isActive ? 'Active' : 'Inactive';
+      statusCell.appendChild(statusBadge);
+      row.appendChild(statusCell);
+
       addCell(row, computer.registeredAt);
 
       var actions = document.createElement('td');
@@ -258,14 +267,16 @@
   }
 
   function openComputerDetails(computer) {
+    var statusValue = String(computer.status || 'ACTIVE').toUpperCase();
     var values = {
       detailSerial: computer.serialNumber,
       detailModel: [computer.brand, computer.model].filter(Boolean).join(' '),
+      detailStatus: statusValue === 'INACTIVE' ? 'Inactive' : 'Active',
+      detailRegisteredAt: computer.registeredAt,
       detailStudent: computer.studentFullName,
       detailStudentId: computer.universityId,
       detailDepartment: computer.department,
-      detailRegisteredAt: computer.registeredAt,
-      detailRegisteredBy: computer.registeredBy
+      detailAcademicYear: computer.academicYear
     };
     Object.keys(values).forEach(function (id) {
       document.getElementById(id).textContent = values[id] || '—';
@@ -274,11 +285,15 @@
   }
 
   function openComputerEdit(computer) {
+    var statusValue = String(computer.status || 'ACTIVE').toUpperCase() === 'INACTIVE'
+      ? 'INACTIVE'
+      : 'ACTIVE';
+    document.getElementById('editStudentNameReadonly').textContent = computer.studentFullName || '—';
+    document.getElementById('editStudentIdReadonly').textContent = computer.universityId || '—';
     document.getElementById('editComputerSerial').value = computer.serialNumber || '';
     document.getElementById('editComputerBrand').value = computer.brand || '';
     document.getElementById('editComputerModel').value = computer.model || '';
-    document.getElementById('editComputerStudentName').value = computer.studentFullName || '';
-    document.getElementById('editComputerStudentId').value = computer.universityId || '';
+    document.getElementById('editComputerStatus').value = statusValue;
     window.DPVS.clearAlert(editComputerAlert);
     editComputerDialog.showModal();
     document.getElementById('editComputerSerial').focus();
@@ -299,11 +314,10 @@
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            serialNumber: document.getElementById('editComputerSerial').value,
-            brand: document.getElementById('editComputerBrand').value,
-            model: document.getElementById('editComputerModel').value,
-            studentFullName: document.getElementById('editComputerStudentName').value,
-            universityId: document.getElementById('editComputerStudentId').value
+            serialNumber: document.getElementById('editComputerSerial').value.trim().toUpperCase(),
+            brand: document.getElementById('editComputerBrand').value.trim(),
+            model: document.getElementById('editComputerModel').value.trim(),
+            status: document.getElementById('editComputerStatus').value
           })
         }
       );
@@ -333,7 +347,7 @@
       'Delete this computer registration?\n\n' +
       'Computer: ' + computer.serialNumber + ' (' + computer.brand + ' ' + computer.model + ')\n' +
       'Student: ' + computer.studentFullName + ' (' + computer.universityId + ')\n\n' +
-      'The serial number will no longer be treated as registered, and a replacement computer can be registered.';
+      'This serial number will no longer be treated as registered.';
     if (!window.confirm(confirmation)) return;
 
     button.disabled = true;
@@ -416,7 +430,7 @@
     if (!button) return;
     var computer = allComputers.find(
       function (item) {
-        return item.id === button.getAttribute('data-computer-id');
+        return String(item.id) === button.getAttribute('data-computer-id');
       }
     );
     if (!computer) return;
