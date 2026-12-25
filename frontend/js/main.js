@@ -80,7 +80,7 @@
     if (page === 'admin-dashboard.html') {
       return isDashboardPage
         ? 'admin-dashboard.html'
-        : '../../dashboard/page/admin-dashboard.html';
+        : '../../dashboard/pages/admin-dashboard.html';
     }
     return isDashboardPage ? '../../frontend/pages/' + page : page;
   }
