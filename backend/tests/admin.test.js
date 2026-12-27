@@ -53,6 +53,7 @@ const createFakeConnection = (handler) => {
         committed: false,
         rolledBack: false,
         released: false,
+        destroyed: false,
         queries: []
     };
 
@@ -72,6 +73,9 @@ const createFakeConnection = (handler) => {
         },
         release() {
             state.released = true;
+        },
+        destroy() {
+            state.destroyed = true;
         }
     };
 
@@ -489,6 +493,37 @@ describe("PUT /api/admin/computers/:id", () => {
         assert.equal(res.data.code, "DUPLICATE_ENTRY");
         assert.equal(fake.state.rolledBack, true);
         assert.equal(fake.state.released, true);
+    });
+
+    test("destroys connection instead of releasing when rollback fails", async () => {
+        mockActiveAdminAuth(async () => {
+            throw new Error("Should not hit pool.execute after auth");
+        });
+
+        const fake = createFakeConnection(async (sql) => {
+            if (sql.includes("FROM computers WHERE id = ?")) {
+                return [[{ id: 5, student_id: 10, status: "ACTIVE" }]];
+            }
+            if (sql.includes("FROM students WHERE university_id = ?")) {
+                return [[{ id: 10, university_id: "RU1234/15", full_name: "Abebe Kebede" }]];
+            }
+            const dupErr = new Error("Duplicate entry");
+            dupErr.errno = 1062;
+            throw dupErr;
+        });
+        fake.connection.rollback = async () => {
+            throw new Error("Connection lost during rollback");
+        };
+        mock.method(pool, "getConnection", async () => fake.connection);
+
+        const res = await request(
+            "/api/admin/computers/5",
+            jsonOptions("PUT", validBody, authHeaders(adminToken))
+        );
+        assert.equal(res.status, 409);
+        assert.equal(res.data.code, "DUPLICATE_ENTRY");
+        assert.equal(fake.state.destroyed, true);
+        assert.equal(fake.state.released, false);
     });
 
     test("returns 400 for invalid computer ID and validation errors", async () => {
