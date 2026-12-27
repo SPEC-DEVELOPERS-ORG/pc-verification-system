@@ -93,16 +93,25 @@ describe("Health, Swagger & error handling", () => {
         assert.match(res.data, /swagger-ui/i);
     });
 
-    test("removed non-auth and extra auth routes return 404", async () => {
+    test("removed extra auth routes return 404", async () => {
         for (const [method, path] of [
             ["POST", "/api/auth/officer/login"],
-            ["PATCH", "/api/auth/change-password"],
-            ["POST", "/api/students/verify"],
-            ["GET", "/api/computers/lookup?serialNumber=SN-1"]
+            ["PATCH", "/api/auth/change-password"]
         ]) {
             const res = await request(path, { method });
             assert.equal(res.status, 404, `${method} ${path} should return 404`);
             assert.equal(res.data.code, "NOT_FOUND");
+        }
+    });
+
+    test("active officer endpoints require authentication", async () => {
+        for (const [method, path] of [
+            ["POST", "/api/students/verify"],
+            ["GET", "/api/computers/lookup?serialNumber=SN-1"]
+        ]) {
+            const res = await request(path, { method });
+            assert.equal(res.status, 401, `${method} ${path} should require authentication`);
+            assert.equal(res.data.code, "AUTH_REQUIRED");
         }
     });
 

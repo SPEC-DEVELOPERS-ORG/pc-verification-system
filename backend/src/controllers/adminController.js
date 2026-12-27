@@ -165,11 +165,18 @@ const formatTimestamp = (value) => {
 };
 
 const safeRollback = async (connection) => {
-    if (!connection) return;
+    if (!connection) return false;
     try {
         await connection.rollback();
+        return false;
     } catch {
-        // Ignore rollback failure so the original error is preserved.
+        // Destroy the connection when rollback fails so uncommitted state is never pooled.
+        try {
+            connection.destroy?.();
+        } catch {
+            // Ignore destroy failure so the original error is preserved.
+        }
+        return true;
     }
 };
 
@@ -238,6 +245,7 @@ export const listComputers = async (req, res, next) => {
 export const updateComputer = async (req, res, next) => {
     let connection;
     let inTransaction = false;
+    let connectionDestroyed = false;
 
     try {
         const computerId = parsePositiveId(req.params.id, "Computer");
@@ -331,7 +339,7 @@ export const updateComputer = async (req, res, next) => {
         });
     } catch (err) {
         if (inTransaction) {
-            await safeRollback(connection);
+            connectionDestroyed = await safeRollback(connection);
         }
 
         if (err?.errno === 1062) {
@@ -350,7 +358,7 @@ export const updateComputer = async (req, res, next) => {
         }
         return next(err);
     } finally {
-        if (connection) {
+        if (connection && !connectionDestroyed) {
             connection.release();
         }
     }
@@ -359,6 +367,7 @@ export const updateComputer = async (req, res, next) => {
 export const deleteComputer = async (req, res, next) => {
     let connection;
     let inTransaction = false;
+    let connectionDestroyed = false;
 
     try {
         const computerId = parsePositiveId(req.params.id, "Computer");
@@ -430,11 +439,11 @@ export const deleteComputer = async (req, res, next) => {
         });
     } catch (err) {
         if (inTransaction) {
-            await safeRollback(connection);
+            connectionDestroyed = await safeRollback(connection);
         }
         return next(err);
     } finally {
-        if (connection) {
+        if (connection && !connectionDestroyed) {
             connection.release();
         }
     }
